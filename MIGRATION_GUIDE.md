@@ -1,95 +1,132 @@
-# Migration Guide: Legacy Gemini-Only to Multi-Provider Multi-Model AI Architecture
+# 🚀 Backend Migration Guide: Python/FastAPI to Java 21 / Spring Boot 3
 
-This guide details the architectural migration of the **AI Learning Management Platform** from a legacy single-model Gemini implementation (`GEMINI_MODEL=models/gemini-2.5-flash`) to a production-grade **Multi-Provider Multi-Model AI Architecture**.
+This document details the architectural migration of the **AI Learning Management Platform** backend from Python/FastAPI to **Java 21 LTS** and **Spring Boot 3.4.3**.
 
 ---
 
-## 🎯 Architecture Transformation Summary
+## 1. Architectural Evolution
 
-| Aspect | Legacy Architecture | New Multi-Provider Architecture |
+| Architectural Concern | Legacy Python Backend | Production Java Backend |
 | :--- | :--- | :--- |
-| **Primary Provider** | Google Gemini (Hardcoded) | **Groq Cloud AI** (`PRIMARY_PROVIDER=groq`) |
-| **Fallback Provider** | Single Gemini model | **Google Gemini** (`FALLBACK_PROVIDERS=gemini`) |
-| **Model Chains** | Hardcoded single model string | **Configurable list chains** (`GROQ_MODELS`, `GEMINI_MODELS`) |
-| **Failover Strategy** | Single retry on same model | **Intra-provider model failover $\rightarrow$ Inter-provider failover** |
-| **Orchestrator** | Direct `GeminiClient` call | Centralized **`LLMManager`** and **`ProviderRegistry`** |
-| **Environment Variable**| `GEMINI_MODEL` | `PRIMARY_PROVIDER`, `GROQ_MODELS`, `GEMINI_MODELS` |
-| **Health Monitoring** | Simple boolean check | Granular status via **`GET /health/ai`** |
+| **Language & Runtime** | Python 3.10+ / Uvicorn | Java 21 LTS / Embedded Tomcat 10 |
+| **Framework** | FastAPI 0.109+ | Spring Boot 3.4.3 |
+| **Persistence / ORM** | SQLAlchemy 2.0+ (synchronous) | Spring Data JPA / Hibernate 6.6 |
+| **Database Migrations** | Raw SQL scripts (`supabase_setup.sql`) | Flyway Versioned Migrations (`V1__initial_schema.sql`) |
+| **Security & Auth** | Custom OAuth2 Password Bearer / PyJWT | Spring Security 6 / Stateless JWT (JJWT 0.12) / RBAC |
+| **Validation** | Pydantic v2 | Jakarta Bean Validation (`@Valid`, `@NotBlank`, etc.) |
+| **API Documentation** | FastAPI Swagger/Redoc | SpringDoc OpenAPI 3.0 / Swagger UI |
+| **Multi-Provider AI** | Python Requests / Fallback loop | `AiProvider` SPI, `ProviderRegistry`, `LlmManager` Failover Engine |
+| **Enterprise RAG** | ChromaDB / LangChain chunking | `InMemoryCosineVectorStore` with cosine similarity, Apache PDFBox, Apache POI |
+| **Agentic Workflow** | Python loop / Dictionary states | `WorkflowEngine`, `AgentManager`, `AgentMemoryStore`, 8 Autonomous Specialized Agents |
+| **Monitoring** | Custom health router | Spring Boot Actuator (`/actuator/health`, `/actuator/metrics`) + `/health/**` |
+| **Containerization** | Single-stage Python Dockerfile | Multi-stage Docker build (Alpine JDK 21 $\rightarrow$ Distroless JRE 21) |
 
 ---
 
-## 🏗️ Failover Execution Hierarchy
+## 2. API Compatibility & Routing Strategy
+
+To guarantee that the **React 19 / Vite** frontend functions seamlessly without requiring any breaking changes, the Java backend incorporates **Dual Endpoint Routing**:
+
+Every `@RestController` is annotated with both root and `/api` prefixes:
+- `@RequestMapping({"/auth", "/api/auth"})`
+- `@RequestMapping({"/courses", "/api/courses"})`
+- `@RequestMapping({"/enrollment", "/api/enrollment"})`
+- `@RequestMapping({"/ai", "/api/ai"})`
+- `@RequestMapping({"/agents", "/api/agents"})`
+- `@RequestMapping({"/knowledge", "/api/knowledge"})`
+- `@RequestMapping({"/notifications", "/api/notifications"})`
+- `@RequestMapping({"/admin", "/api/admin"})`
+- `@RequestMapping({"/health", "/api/health"})`
+
+### JSON Serialization Compatibility
+FastAPI models use Python snake_case serialization (e.g., `access_token`, `created_by`, `progress_percentage`).
+All Spring Boot DTOs utilize Jackson annotations:
+```java
+@JsonProperty("access_token")
+private String accessToken;
+
+@JsonProperty("user_id")
+private Integer userId;
+```
+This ensures zero JSON deserialization errors in frontend Axios interceptors.
+
+---
+
+## 3. Database Schema Compatibility
+
+All original PostgreSQL tables and relationships were preserved:
+1. `users` (SERIAL ID, unique email, BCrypt password, Role, Department)
+2. `courses` (SERIAL ID, foreign key to `users.id` as creator)
+3. `lessons` (SERIAL ID, foreign key to `courses.id`, order sequence)
+4. `enrollments` (SERIAL ID, composite unique `user_id` + `course_id`)
+5. `certificates` (SERIAL ID, unique `certificate_number`, verification URL)
+6. `skills` & `employee_skills` (Relational skill matrix with proficiency levels 1-5)
+7. `learning_paths` & `learning_path_courses` (Curated multi-course career milestones)
+8. `notifications` (User-bound real-time alert logs)
+9. `password_reset_tokens` (SHA-256 hashed secure reset tokens)
+10. `audit_logs` (Security and agent execution auditing)
+11. `ai_recommendations` (Cached machine learning recommendation vectors)
+
+Schema migration is managed through Flyway (`db/migration/V1__initial_schema.sql`).
+
+---
+
+## 4. Multi-Provider AI Failover Architecture
+
+The AI layer is structured around the Strategy and Chain-of-Responsibility design patterns:
 
 ```mermaid
 graph TD
-    Request[AI Generation Request] --> LLMManager[LLMManager Orchestrator]
+    Client[Controller / Service / Agent] -->|AiRequest| LlmManager[LlmManager Orchestrator]
+    LlmManager --> ProviderRegistry[ProviderRegistry]
+    ProviderRegistry --> Groq[GroqProvider - Primary: Llama-3.3-70B]
+    ProviderRegistry --> Gemini[GeminiProvider - Secondary: Gemini-2.0-Flash]
+    ProviderRegistry --> OpenRouter[OpenRouterProvider - Tertiary: Fallback Gateway]
 
-    subgraph Step 1: Groq Primary Model Chain
-        LLMManager --> GroqM1["Groq: llama-3.3-70b-versatile"]
-        GroqM1 -->|Fail| GroqM2["Groq: deepseek-r1-distill-llama-70b"]
-        GroqM2 -->|Fail| GroqM3["Groq: qwen/qwen3-32b"]
-        GroqM3 -->|Fail| GroqM4["Groq: openai/gpt-oss-120b"]
-    end
-
-    subgraph Step 2: Gemini Fallback Model Chain
-        GroqM4 -->|All Groq Models Failed| SwitchProvider[Switch Provider -> Gemini]
-        SwitchProvider --> GeminiM1["Gemini: models/gemini-3.6-flash"]
-        GeminiM1 -->|Fail| GeminiM2["Gemini: models/gemini-3.5-flash"]
-        GeminiM2 -->|Fail| GeminiM3["Gemini: models/gemini-flash-latest"]
-        GeminiM3 -->|Fail| GeminiM4["Gemini: models/gemini-3.5-flash-lite"]
-    end
-
-    GeminiM4 -->|All Providers Failed| HTTP503["HTTP 503 Service Unavailable (AllProvidersExhaustedError)"]
+    Groq -- Error / 429 --> Gemini
+    Gemini -- Quota Exceeded --> OpenRouter
+    OpenRouter -- Error --> ThrowExhausted[AllProvidersExhaustedException]
 ```
 
 ---
 
-## 🛠️ Step-by-Step Migration Instructions
+## 5. Enterprise RAG Pipeline
 
-### Step 1: Environment Variables Update
-Update your `backend/.env` file. Remove `GEMINI_MODEL` and add the new provider configuration:
-
-```diff
-- GEMINI_MODEL=models/gemini-2.5-flash
-- GEMINI_MAX_RETRIES=3
-
-+ PRIMARY_PROVIDER=groq
-+ FALLBACK_PROVIDERS=gemini
-+ GROQ_API_KEY=your_groq_api_key_here
-+ GROQ_MODELS=llama-3.3-70b-versatile,deepseek-r1-distill-llama-70b,qwen/qwen3-32b,openai/gpt-oss-120b
-+ GEMINI_API_KEY=your_gemini_api_key_here
-+ GEMINI_MODELS=models/gemini-3.6-flash,models/gemini-3.5-flash,models/gemini-flash-latest
-+ AI_TIMEOUT_SECONDS=30.0
-+ AI_MAX_RETRIES=2
+```mermaid
+graph LR
+    Doc[Document Upload: PDF/DOCX/TXT] --> Loader[DocumentLoader - PDFBox/POI]
+    Loader --> Chunker[TextChunker - 500 chars / 50 overlap]
+    Chunker --> Embedder[EmbeddingService - Gemini / Fallback]
+    Embedder --> VectorStore[VectorStoreService - Cosine Index]
+    
+    Query[User Question] --> QueryProc[QueryProcessor - Intent & Keywords]
+    QueryProc --> VectorStore
+    VectorStore --> SearchResults[Top-K Similarity Matches]
+    SearchResults --> Reranker[Reranker - Hybrid Score]
+    Reranker --> Compressor[ContextCompressor]
+    Compressor --> LlmManager
+    LlmManager --> Answer[Answer with Citations & Confidence]
 ```
 
 ---
 
-### Step 2: Codebase Dependency Migration
-All business modules (`AIService`, `RAGService`, `WorkflowEngine`) have been refactored to consume `llm_manager` or `provider_manager` facade.
+## 6. How to Run
 
-#### Before (Legacy):
-```python
-from app.ai.gemini_client import GeminiClient
-
-client = GeminiClient()
-response = client.generate_content("Generate roadmap")
-```
-
-#### After (Multi-Provider Architecture):
-```python
-from app.ai.llm_manager import llm_manager
-
-response = llm_manager.generate_content("Generate roadmap")
-```
-
----
-
-### Step 3: Verification
-Run the verification test suite to ensure all provider models and failover chains are active:
-
+### Local Maven Execution
 ```bash
-cd backend
-PYTHONPATH=. python3 -m unittest discover -s tests -p "test_*.py"
+cd backend-java
+cp .env.example .env
+./mvnw spring-boot:run
 ```
-**Expected Output**: `OK (31 tests passed)`.
+
+### Docker Execution
+```bash
+docker compose up --build
+```
+
+### Running Tests
+```bash
+cd backend-java
+./mvnw clean test
+```
+All 28 unit and integration tests execute using an isolated H2 in-memory PostgreSQL-compatible database.

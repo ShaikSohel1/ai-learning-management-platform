@@ -1,9 +1,10 @@
 # REST API Documentation
 
-The backend of the AI Learning Management Platform is powered by **FastAPI**, offering fully typed, auto-documented REST endpoints.
+The backend of the AI Learning Management Platform is powered by **Spring Boot 3**, offering fully typed, auto-documented REST endpoints via SpringDoc OpenAPI 3.
 
 > [!TIP]
-> **Swagger UI**: When running the backend locally, navigate to `http://localhost:8000/docs` to view the interactive Swagger UI and test endpoints directly from the browser.
+> **Swagger UI**: When running the backend locally, navigate to `http://localhost:8000/swagger-ui.html` to view the interactive Swagger UI and test endpoints directly from the browser.
+> The raw OpenAPI specification is available at `http://localhost:8000/v3/api-docs`.
 
 ---
 
@@ -15,7 +16,7 @@ All protected endpoints require a **Bearer Token** in the `Authorization` header
 Authorization: Bearer <your_jwt_token_here>
 ```
 
-Tokens are obtained via the `/auth/login` endpoint.
+Tokens are obtained via the `/auth/login` or `/api/auth/login` endpoint.
 
 ---
 
@@ -25,7 +26,7 @@ Tokens are obtained via the `/auth/login` endpoint.
 Creates a new user profile.
 
 - **Method**: `POST`
-- **Path**: `/auth/register`
+- **Path**: `/api/auth/register` (also supports `/auth/register`)
 - **Auth Required**: No
 
 **Request Body**:
@@ -52,7 +53,7 @@ Creates a new user profile.
 Authenticates a user and returns a JWT access token.
 
 - **Method**: `POST`
-- **Path**: `/auth/login`
+- **Path**: `/api/auth/login` (also supports `/auth/login`)
 - **Auth Required**: No
 
 **Request Body**:
@@ -67,7 +68,13 @@ Authenticates a user and returns a JWT access token.
 ```json
 {
   "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI...",
-  "token_type": "bearer"
+  "token_type": "bearer",
+  "user": {
+    "id": 142,
+    "email": "jane@company.com",
+    "name": "Jane Doe",
+    "role": "STUDENT"
+  }
 }
 ```
 
@@ -78,7 +85,7 @@ Authenticates a user and returns a JWT access token.
 Retrieves the profile of the currently authenticated user.
 
 - **Method**: `GET`
-- **Path**: `/auth/me`
+- **Path**: `/api/auth/me` (also supports `/auth/me`)
 - **Auth Required**: Yes
 
 **Response** (`200 OK`):
@@ -87,7 +94,7 @@ Retrieves the profile of the currently authenticated user.
   "id": 142,
   "name": "Jane Doe",
   "email": "jane@company.com",
-  "role": "employee",
+  "role": "STUDENT",
   "department": "Engineering",
   "designation": "Frontend Developer"
 }
@@ -101,8 +108,8 @@ Retrieves the profile of the currently authenticated user.
 Fetches the catalog of available courses.
 
 - **Method**: `GET`
-- **Path**: `/courses/`
-- **Auth Required**: Yes
+- **Path**: `/api/courses` (also supports `/courses`)
+- **Auth Required**: No (Public)
 
 **Response** (`200 OK`):
 ```json
@@ -122,10 +129,10 @@ Fetches the catalog of available courses.
 ## 🤖 AI Knowledge Base & RAG Endpoints
 
 ### 1. Query Knowledge Base
-Submit a query to the enterprise knowledge base, processed via ChromaDB and Google Gemini.
+Submit a query to the enterprise knowledge base, processed via the cosine vector store and multi-provider LLM manager.
 
 - **Method**: `POST`
-- **Path**: `/knowledge/query`
+- **Path**: `/api/knowledge/query` (also supports `/knowledge/query`)
 - **Auth Required**: Yes
 
 **Request Body**:
@@ -152,7 +159,7 @@ Submit a query to the enterprise knowledge base, processed via ChromaDB and Goog
 
 ## 🛡️ Error Handling Conventions
 
-The API consistently returns errors in the following JSON format:
+The API consistently returns errors in the following standard JSON format:
 
 ```json
 {
@@ -161,8 +168,9 @@ The API consistently returns errors in the following JSON format:
 ```
 
 Standard Status Codes used:
-- `400 Bad Request`: Validation failure or bad input.
-- `401 Unauthorized`: Missing or invalid JWT.
-- `403 Forbidden`: User lacks RBAC permissions (e.g., trying to access an Admin route).
+- `400 Bad Request`: Validation failure or invalid parameters (Jakarta Bean Validation).
+- `401 Unauthorized`: Missing, invalid, or expired JWT.
+- `403 Forbidden`: Authenticated user lacks RBAC permissions (e.g. STUDENT attempting instructor action).
 - `404 Not Found`: Resource does not exist.
-- `422 Unprocessable Entity`: Pydantic schema validation failure.
+- `409 Conflict`: Resource already exists (e.g. duplicate email registration).
+- `503 Service Unavailable`: All upstream AI providers exhausted.

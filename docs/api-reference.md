@@ -69,9 +69,9 @@ This document provides complete documentation for all REST API endpoints availab
     "learning_path": [
       {
         "week": 1,
-        "topic": "Distributed Systems & FastAPI Microservices",
-        "description": "Master async processing, event loops, and database connection pooling.",
-        "skills_to_acquire": ["FastAPI", "SQLAlchemy 2.0", "PostgreSQL"]
+        "topic": "Distributed Systems & Spring Boot Microservices",
+        "description": "Master reactive programming, enterprise security, and database connection pooling.",
+        "skills_to_acquire": ["Java 21", "Spring Boot 3", "PostgreSQL"]
       }
     ]
   }

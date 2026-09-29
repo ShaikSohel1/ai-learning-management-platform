@@ -37,24 +37,24 @@ graph TD
 
 ## 🏗️ Core Components
 
-### 1. `BaseProvider` (`app/ai/providers/base_provider.py`)
-Abstract base class defining standard LLM provider contracts:
-- `generate_content_with_model(model: str, prompt: str, system_instruction: str | None, json_mode: bool) -> str`
-- `generate_json_with_model(model: str, prompt: str, system_instruction: str | None) -> dict | list`
-- `get_available_models() -> list[str]`
-- `provider_name() -> str`
-- `health() -> dict[str, Any]`
+### 1. `AiProvider` (`com.sohel.ailms.ai.provider.AiProvider`)
+Interface defining standard LLM provider contracts:
+- `generateContentWithModel(String model, String prompt, String systemInstruction, boolean jsonMode)`
+- `generateJsonWithModel(String model, String prompt, String systemInstruction)`
+- `getAvailableModels()`
+- `getProviderName()`
+- `health()`
 
-### 2. `LLMManager` (`app/ai/llm_manager.py`)
+### 2. `LlmManager` (`com.sohel.ailms.ai.provider.LlmManager`)
 Centralized orchestrator managing multi-provider execution:
-- Iterates over model chains (`GROQ_MODELS`, `GEMINI_MODELS`).
-- Measures execution latency (`latency_ms`).
+- Iterates over model chains (`groqModels`, `geminiModels`, `openRouterModels`).
+- Measures execution latency (`latencyMs`).
 - Logs attempt details and failover progression.
-- Tracks `last_successful_provider` and `last_successful_model`.
-- Raises `AllProvidersExhaustedError` if all models fail.
+- Tracks `lastSuccessfulProvider` and `lastSuccessfulModel`.
+- Raises `AllProvidersExhaustedException` if all models fail.
 
-### 3. `ProviderRegistry` (`app/ai/provider_registry.py`)
-Singleton registry maintaining active provider implementations:
+### 3. `ProviderRegistry` (`com.sohel.ailms.ai.provider.ProviderRegistry`)
+Registry maintaining active provider implementations:
 - `groq` $\rightarrow$ `GroqProvider`
 - `gemini` $\rightarrow$ `GeminiProvider`
 - `openrouter` $\rightarrow$ `OpenRouterProvider`

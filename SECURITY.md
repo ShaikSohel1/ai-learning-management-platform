@@ -1,6 +1,6 @@
 # Security Architecture & Policies
 
-This document outlines the security controls, authentication mechanisms, data protection practices, and threat mitigation strategies implemented in the **AI Learning Management Platform**.
+This document outlines the security controls, authentication mechanisms, data protection practices, and threat mitigation strategies implemented in the **AI Learning Management Platform** (Java 21 / Spring Boot 3).
 
 ---
 
@@ -8,23 +8,25 @@ This document outlines the security controls, authentication mechanisms, data pr
 
 ```mermaid
 graph TD
-    Client[Web Browser / React Frontend] -->|HTTPS Request| WAF[CORS & Security Middleware]
-    WAF -->|Validate Token| JWTAuth[JWT Auth & RBAC Guard]
+    Client[Web Browser / React Frontend] -->|HTTPS Request + Bearer JWT| CorsFilter[CorsFilter]
+    CorsFilter --> SecurityFilterChain[SecurityFilterChain]
+    SecurityFilterChain --> JwtFilter[JwtAuthenticationFilter]
     
-    subgraph Authentication & Access Control
-        JWTAuth -->|Bcrypt Verify| UserDB[(PostgreSQL Users Table)]
-        JWTAuth -->|Role Validation| RoleGuard[Student / Instructor / Admin Role Check]
+    subgraph Spring Security Context
+        JwtFilter -->|Validate & Extract Claims| JwtService[JwtService HMAC-SHA256]
+        JwtFilter -->|Load User Details| UserDetailsService[CustomUserDetailsService]
+        UserDetailsService --> SecurityContext[SecurityContextHolder]
     end
 
-    subgraph Service Layer & Prompt Defense
-        RoleGuard --> ServiceLayer[AIService / RAGService / WorkflowEngine]
-        ServiceLayer --> PromptSanitizer[Prompt Injection Defense & Secret Masking]
-        PromptSanitizer --> LLMManager[LLMManager Orchestrator]
+    subgraph Method Security & Access Control
+        SecurityContext --> PreAuthorize[@PreAuthorize RBAC Guard]
+        PreAuthorize --> Controller[REST Controllers]
+        Controller --> ServiceLayer[Service Layer - BCrypt / Auditing]
     end
 
-    subgraph Vector Isolation & External APIs
-        ServiceLayer -->|User / Scope Filter| ChromaDB[(ChromaDB Vector Store)]
-        LLMManager -->|Sanitized Prompt| ExternalAPIs[Groq / Gemini LLM APIs]
+    subgraph External & AI Protection
+        ServiceLayer --> LlmManager[LlmManager - Secret Masking]
+        LlmManager --> ExternalAPIs[Groq / Gemini / OpenRouter APIs]
     end
 ```
 
@@ -33,59 +35,50 @@ graph TD
 ## 🔑 1. Authentication & JWT Controls
 
 ### Token Generation & Verification
-- **Algorithm**: `HS256` (HMAC with SHA-256).
-- **Expiration**: Configured via `ACCESS_TOKEN_EXPIRE_MINUTES` (Default: 30-60 minutes).
+- **Library**: `io.jsonwebtoken:jjwt-api:0.12.6`
+- **Algorithm**: `HS256` (HMAC with SHA-256 using 256-bit cryptographically secure keys).
+- **Session Policy**: `SessionCreationPolicy.STATELESS` (zero server-side session state).
+- **Expiration**: Configurable via `jwt.expiration-minutes` (default 1440 minutes / 24 hours).
 - **Payload Schema**:
   ```json
   {
-    "sub": "user_id_uuid_string",
-    "email": "user@company.com",
-    "role": "student",
-    "exp": 1785313653
+    "sub": "1",
+    "email": "learner@enterprise.com",
+    "role": "User",
+    "iat": 1785310000,
+    "exp": 1785396400
   }
   ```
 
 ### Password Hashing
-- **Algorithm**: `Bcrypt` with work factor 12.
-- Plaintext passwords are **never** stored or written to logs.
+- **Algorithm**: `BCryptPasswordEncoder` configured via Spring Security `PasswordEncoder` bean.
+- Plaintext passwords are **never** stored, serialized in DTOs, or output to logs.
 
 ---
 
 ## 🔐 2. Role-Based Access Control (RBAC)
 
-The platform enforces 3 user roles:
+The platform enforces method-level security enabled via `@EnableMethodSecurity`:
 
 | Role | Access Scope | Enforced By |
 | :--- | :--- | :--- |
-| `student` | Access enrolled courses, AI Assistant, personal learning paths, knowledge base query. | `get_current_active_user` dependency |
-| `instructor` | Create, edit, and delete courses, lessons, and view enrolled student progress. | `get_current_instructor` dependency |
-| `admin` | System health diagnostics, user management, audit logs, platform configuration. | `get_current_admin` dependency |
+| `ROLE_USER` / `STUDENT` | Access enrolled courses, AI Assistant, personal learning paths, knowledge base chat. | `@AuthenticationPrincipal CustomUserDetails` |
+| `ROLE_INSTRUCTOR` | Create courses, manage lessons, publish curriculum modules. | `@PreAuthorize("hasRole('INSTRUCTOR') or hasRole('ADMIN')")` |
+| `ROLE_ADMIN` | Full system governance, audit log exports, user administration, system metrics. | `@PreAuthorize("hasRole('ADMIN')")` |
 
 ---
 
-## 🛡️ 3. Prompt Injection Defense & Sanitization
+## 🌐 3. CORS Configuration
 
-1. **System Prompt Encapsulation**: User inputs are strictly wrapped in user-turn messages. System instructions are injected separately via standard API parameter fields (`system_instruction` / `system_message`).
-2. **Secret Redaction**: Structured logging sanitizes prompt secrets, API keys, JWT tokens, and emails before writing log entries:
-   ```python
-   # Sanitization Example
-   logger.info(f"AI Request executed for user {user_id} using model {model_name}")
-   ```
-
----
-
-## 🔍 4. Enterprise RAG & Vector Store Safety
-
-1. **Document Isolation**: Document chunk retrieval includes document metadata filtering (`doc_id`, `user_id`, `course_id`) to prevent unauthorized cross-tenant context leaks.
-2. **Context Window Boundary**: Retrieved vector context chunks are truncated to fit model context limits, preventing context-overflow attacks.
+CORS policies are configured centrally in `CorsConfig.java` and applied as the first filter in the Spring Security chain:
+- **Allowed Origins**: Configurable via `CORS_ALLOWED_ORIGINS` (supports localhost:5173, localhost:3000, production domains).
+- **Allowed Methods**: `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `OPTIONS`.
+- **Allowed Headers**: `Authorization`, `Content-Type`, `Accept`, `X-Requested-With`.
+- **Credentials**: `setAllowCredentials(true)`.
 
 ---
 
-## 🌐 5. CORS & HTTP Security Headers
+## 🔒 4. Secret & Environment Variable Management
 
-- **CORS Filtering**: Strict origin validation (`cors_origins` list) and regex pattern matching (`https://.*\.vercel\.app`).
-- **Security Headers**:
-  - `Strict-Transport-Security: max-age=31536000; includeSubDomains`
-  - `X-Content-Type-Options: nosniff`
-  - `X-Frame-Options: DENY`
-  - `X-XSS-Protection: 1; mode=block`
+- API keys (`GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`), database passwords, and JWT signing keys are loaded strictly from environment variables.
+- Sensitive values are scrubbed before logging; error handlers return structured JSON error payloads without stack traces or internal secrets.

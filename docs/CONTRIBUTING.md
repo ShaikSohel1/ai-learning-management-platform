@@ -21,26 +21,27 @@ We follow the [Conventional Commits](https://www.conventionalcommits.org/) and s
 - **`docs/update-readme`**: For documentation updates.
 
 ### 3. Setup Your Environment
-Please refer to the [Deployment Guide](../DEPLOYMENT.md) for full instructions on setting up the React Frontend, FastAPI Backend, and connecting to Supabase.
+Please refer to the [Deployment Guide](../DEPLOYMENT.md) for full instructions on setting up the React Frontend, Java Spring Boot Backend, and connecting to Supabase.
 
 ---
 
 ## 💻 Coding Standards
 
-### Backend (Python/FastAPI)
-- **Type Hinting**: All Python code MUST use strict type hints.
-- **Linting & Formatting**: We use `black` for formatting and `flake8` for linting.
+### Backend (Java 21 / Spring Boot 3)
+- **Language Level**: Use Java 21 LTS features (records, pattern matching, switch expressions) where appropriate.
+- **Layered Architecture**: Adhere strictly to the `controller` $\rightarrow$ `service` $\rightarrow$ `repository` layering. Never access repositories directly from controllers.
+- **Validation**: Use Jakarta Bean Validation annotations (`@Valid`, `@NotBlank`, `@Size`, etc.) in request DTOs.
+- **Testing**: Write unit and integration tests using JUnit 5, Mockito, and Spring Boot MockMvc:
   ```bash
-  black app/
-  flake8 app/
+  cd backend-java
+  ./mvnw clean test
   ```
-- **Asynchronous Code**: Use `async`/`await` for all IO-bound operations (Database queries, API calls).
-- **Testing**: Write unit tests for new features using `pytest`.
+- **Formatting**: Follow standard Google Java Style guide conventions. Ensure all public APIs have concise Javadoc.
 
-### Frontend (React/Vite)
+### Frontend (React 19 / Vite)
 - **Components**: Use Functional Components and React Hooks exclusively. No Class Components.
 - **Styling**: Use TailwindCSS utility classes. Avoid creating custom CSS files unless strictly necessary for animations.
-- **Prop Types / TypeScript**: Although the current stack is JS/JSX, ensure explicit validations where necessary using Context and sensible defaults.
+- **State Management**: Use React Context and custom hooks (`useAuth`, etc.) with sensible defaults.
 
 ---
 

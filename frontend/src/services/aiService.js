@@ -1,7 +1,7 @@
 import api from "./api";
 
 /**
- * AI Assistant Service handling calls to FastAPI backend AI endpoints.
+ * AI Assistant Service handling calls to Spring Boot backend AI endpoints.
  */
 export const aiService = {
   /**

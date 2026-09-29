@@ -4,44 +4,47 @@ The AI Learning Management Platform heavily leverages generative AI to provide d
 
 ---
 
-## 🧠 Google Gemini Integration
+## 🧠 Multi-Provider AI Architecture
 
-The core generative engine is **Google Gemini** (specifically utilizing models like `gemini-2.5-flash` for high-throughput responses).
+The core generative engine is orchestrated by `LlmManager`, providing high availability through automatic multi-provider and multi-model failover:
 
-- **Library**: `google-generativeai` python SDK.
-- **Service Registration**: `backend/app/ai/gemini_client.py` handles authentication via the `GEMINI_API_KEY` and exposes a robust async interface for generating content.
-- **Failovers**: A custom `retry_handler.py` catches `ResourceExhausted` (429) and `InternalServerError` (500) exceptions from Google's API, applying exponential backoff to ensure high availability.
+- **Primary Provider**: **Groq** (`llama-3.3-70b-versatile`, `deepseek-r1-distill-llama-70b`) for sub-second inference.
+- **Fallback Provider**: **Google Gemini** (`gemini-2.0-flash`, `gemini-1.5-pro`) for high-context reasoning.
+- **Tertiary Provider**: **OpenRouter** (`meta-llama/llama-3.3-70b-instruct`) for ultimate resilience.
+- **Failover Logic**: When rate limits (429) or transient 5xx errors occur, `LlmManager` seamlessly switches to the next configured model or provider without dropping the user's request.
 
 ---
 
 ## 📚 Retrieval-Augmented Generation (RAG)
 
-Standard LLMs lack context about private corporate documents. We solve this using a RAG pipeline.
+Standard LLMs lack context about private corporate documents. We solve this using an enterprise RAG pipeline.
 
 ### 1. Document Ingestion
-When new training materials (PDFs, Markdown, Docx) are uploaded:
-1. `document_loader.py` extracts raw text.
-2. `text_chunker.py` splits the text into ~1000-token chunks with a 200-token overlap, ensuring semantic boundaries aren't broken.
-3. `embedding_service.py` converts these text chunks into dense high-dimensional vectors.
+When new training materials (PDFs, DOCX, TXT) are uploaded via `/api/knowledge/upload`:
+1. `DocumentLoader` uses **Apache PDFBox** (for PDFs) and **Apache POI** (for DOCX) to extract raw text content.
+2. `TextChunker` divides the text into 500-character chunks with a 50-character overlap to preserve semantic continuity across paragraph boundaries.
+3. `EmbeddingService` converts chunks into dense vector representations.
 
-### 2. ChromaDB Vector Store
-We use **ChromaDB** as our local vector database (stored in `backend/chroma_db`).
-- **Why ChromaDB?** It runs locally alongside the FastAPI application via SQLite bindings, removing the need for a separate costly SaaS vector database.
-- *Note: `chroma.sqlite3` is dynamically generated at runtime and strictly excluded from Git tracking.*
+### 2. In-Memory Vector Store (`VectorStoreService`)
+The vector store is managed via `InMemoryCosineVectorStore`:
+- Computes normalized cosine similarity scores across indexed document chunks.
+- Enables lightning-fast vector search without requiring expensive external SaaS vector databases.
+- Supports document chunk indexing, top-K nearest-neighbor retrieval, and metadata tagging (`doc_id`, `filename`, `user_id`, `chunk_index`).
 
-### 3. Query Processing
-When a user asks the AI Knowledge Base a question:
-1. The user's query is vectorized.
-2. `vector_store.py` performs a K-Nearest-Neighbors (KNN) search in ChromaDB to find the top 5 most relevant document chunks.
-3. `rag_service.py` constructs a complex prompt containing both the user's question and the retrieved chunks.
-4. Gemini generates a grounded response.
+### 3. Query Processing & Reranking
+When a user queries the AI Knowledge Base:
+1. `QueryProcessor` extracts key intent and terms from the user query.
+2. `VectorStoreService` retrieves top candidate chunks based on cosine similarity.
+3. `Reranker` calculates hybrid relevance scores combining vector similarity with lexical matching.
+4. `ContextCompressor` prunes redundant context to fit within optimal token budgets.
+5. `LlmManager` synthesizes a grounded answer with document citations and confidence scores.
 
 ---
 
-## 🤖 Multi-Agent System
+## 🤖 Multi-Agent Workflow Engine
 
-Found in `backend/app/agents/`, the platform utilizes a Multi-Agent architecture where AI agents simulate complex workflows.
+Located in `com.sohel.ailms.ai.workflow`, the platform utilizes an autonomous Multi-Agent architecture:
 
-- **Agent Manager**: Orchestrates multiple specialized agents (e.g., `CourseCuratorAgent`, `SupportAgent`, `GraderAgent`).
-- **Tool Registry**: Agents are equipped with specific tools, allowing them to autonomously fetch database records or trigger side-effects (like emailing a user).
-- **Workflow Engine**: Manages the multi-turn conversational loops between the LLM and the tools until a task is completely resolved.
+- **Agent Manager**: Orchestrates 8 specialized agents (Career Planner, Skill Gap, Course Recommendation, Assessment, Enrollment, Knowledge, Certificate, and Dashboard Insights).
+- **Tool Registry**: Safely exposes backend actions (`course_search_tool`, `enroll_course_tool`, `check_progress_tool`, `rag_knowledge_tool`, `generate_certificate_tool`).
+- **Workflow Engine**: Executes multi-turn reasoning loops with persistent `AgentMemoryStore` to accomplish complex career and learning workflows.

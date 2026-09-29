@@ -1,6 +1,6 @@
 # Production Deployment Guide
 
-This guide details the step-by-step instructions for deploying the **AI Learning Management Platform** to production environments, including **Render** (FastAPI Backend), **Vercel** (React Frontend), **Supabase** (PostgreSQL Database), and persistent **ChromaDB** storage.
+This guide details the step-by-step instructions for deploying the **AI Learning Management Platform** to production environments, including **Spring Boot 3 / Java 21 Backend** (Docker / Render / Railway / Cloud VM), **Vercel** (React Frontend), **Supabase** (PostgreSQL Database), and the AI orchestration layer.
 
 ---
 
@@ -8,18 +8,21 @@ This guide details the step-by-step instructions for deploying the **AI Learning
 
 ```mermaid
 graph TD
-    Client[Users / Browsers] -->|HTTPS| Vercel[Vercel Frontend - React 18 / Vite]
-    Vercel -->|HTTPS REST API| Render[Render Backend - FastAPI Service]
+    Client[Users / Browsers] -->|HTTPS| Vercel[Vercel Frontend - React 19 / Vite]
+    Vercel -->|HTTPS REST API| Backend[Spring Boot 3 API Service - Java 21 LTS]
 
-    subgraph Render Cloud Instance
-        Render --> LLMManager[LLMManager Orchestrator]
-        Render --> ChromaDB[(Persistent ChromaDB Storage)]
+    subgraph Backend Cloud Instance
+        Backend --> SecurityFilter[Spring Security 6 / Stateless JWT]
+        Backend --> LLMManager[LlmManager Orchestrator]
+        Backend --> VectorStore[VectorStoreService - Cosine Similarity]
+        Backend --> Flyway[Flyway Database Migrations]
     end
 
     subgraph Managed Cloud Infrastructure
-        Render -->|PostgreSQL Connection Pool| Supabase[(Supabase Serverless Postgres)]
+        Backend -->|JDBC Hikari Connection Pool| Supabase[(Supabase Serverless Postgres)]
         LLMManager -->|Primary Model Chain| GroqAPI[Groq API Cloud]
         LLMManager -->|Fallback Model Chain| GeminiAPI[Google Gemini API]
+        LLMManager -->|Tertiary Fallback| OpenRouterAPI[OpenRouter Gateway]
     end
 ```
 
@@ -30,47 +33,56 @@ graph TD
 1. Log in to [Supabase Console](https://supabase.com) and create a new project.
 2. Under **Project Settings $\rightarrow$ Database**, retrieve your connection URI:
    ```text
-   DATABASE_URL=postgresql://postgres:[PASSWORD]@db.[REF].supabase.co:5432/postgres
+   jdbc:postgresql://db.[REF].supabase.co:5432/postgres?sslmode=require
    ```
 3. Under **Project Settings $\rightarrow$ API**, retrieve:
    - `SUPABASE_URL`
    - `SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
-4. Execute initial database schema migrations using SQLAlchemy:
-   ```bash
-   cd backend
-   DATABASE_URL="your-supabase-url" python3 -c "from app.database.database import engine, Base; import app.models; Base.metadata.create_all(bind=engine)"
-   ```
+4. Flyway automatically runs all database migrations on Spring Boot startup:
+   - Located in: `backend-java/src/main/resources/db/migration/V1__initial_schema.sql`
+   - Automatically provisions all 11 relational tables, indexes, constraints, and audit logs.
 
 ---
 
-## 2. Render Backend Deployment
+## 2. Backend Production Deployment (Docker / Cloud Host)
 
-1. Create a new **Web Service** on [Render Console](https://render.com).
-2. Connect your Git repository and set build options:
-   - **Environment**: Python 3.12+
-   - **Root Directory**: `backend`
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port 10000`
-3. Configure persistent disk storage for ChromaDB:
-   - Mount Path: `/app/chroma_db`
-   - Size: 10 GB
-4. Set Environment Variables in Render Dashboard:
+### Option A: Deploy via Docker (Recommended)
+
+The backend includes a production-ready, multi-stage `Dockerfile`:
+```bash
+cd backend-java
+docker build -t ai-lms-backend:latest .
+docker run -p 8000:8000 --env-file .env ai-lms-backend:latest
+```
+
+### Option B: Deploy to Render / Railway / Cloud Provider
+
+1. Connect your Git repository.
+2. Set build options:
+   - **Environment**: Docker (or Java 21 Native)
+   - **Dockerfile Path**: `backend-java/Dockerfile`
+   - **Context Directory**: `backend-java`
+   - **Port**: `8000`
+3. If building natively with Maven:
+   - **Build Command**: `./mvnw clean package -DskipTests`
+   - **Start Command**: `java -jar target/ai-learning-management-platform-1.0.0.jar`
+4. Set Environment Variables in your Cloud Dashboard:
 
 | Variable | Recommended Value | Description |
 | :--- | :--- | :--- |
-| `PRIMARY_PROVIDER` | `groq` | Primary LLM Provider |
-| `FALLBACK_PROVIDERS` | `gemini` | Fallback LLM Provider chain |
+| `SPRING_PROFILES_ACTIVE` | `prod` | Activates production Spring profile |
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://db.[REF].supabase.co:5432/postgres?sslmode=require` | Supabase Postgres JDBC URI |
+| `SPRING_DATASOURCE_USERNAME` | `postgres` | Database username |
+| `SPRING_DATASOURCE_PASSWORD` | `[YOUR_PASSWORD]` | Database password |
+| `JWT_SECRET` | `[64_CHAR_HEX_OR_BASE64_STRING]` | Production JWT Signing Key (HMAC-SHA256) |
+| `JWT_EXPIRATION` | `86400000` | Token expiration duration (24 hours in ms) |
+| `AI_PRIMARY_PROVIDER` | `groq` | Primary LLM Provider |
+| `AI_FALLBACK_PROVIDERS` | `gemini,openrouter` | Fallback LLM Provider chain |
 | `GROQ_API_KEY` | `gsk_...` | Production Groq API Key |
-| `GROQ_MODELS` | `llama-3.3-70b-versatile,deepseek-r1-distill-llama-70b,qwen/qwen3-32b,openai/gpt-oss-120b` | Groq Model chain |
 | `GEMINI_API_KEY` | `AIzaSy...` | Production Google Gemini API Key |
-| `GEMINI_MODELS` | `models/gemini-3.6-flash,models/gemini-3.5-flash,models/gemini-flash-latest` | Gemini Model chain |
-| `AI_TIMEOUT_SECONDS` | `30.0` | Execution timeout per model request |
-| `AI_MAX_RETRIES` | `2` | Max backoff retries per model |
-| `DATABASE_URL` | `postgresql://...` | Supabase Postgres URI |
-| `SECRET_KEY` | `[RANDOM_64_CHAR_HEX_STRING]` | Production JWT Secret Key |
-| `ALGORITHM` | `HS256` | JWT Algorithm |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | Token expiration duration |
+| `OPENROUTER_API_KEY` | `sk-or-...` | Production OpenRouter API Key (Optional) |
+| `CORS_ALLOWED_ORIGINS` | `https://your-frontend.vercel.app` | Allowed CORS frontend origin(s) |
 
 ---
 
@@ -82,61 +94,56 @@ graph TD
    - **Root Directory**: `frontend`
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
-3. Configure Environment Variables:
+3. Configure Environment Variables in Vercel:
    ```env
-   VITE_API_BASE_URL=https://your-render-backend.onrender.com
+   VITE_API_URL=https://your-backend-api.onrender.com
    ```
-4. Deploy the project.
+4. Deploy the project. The configuration in `frontend/vercel.json` will automatically route Single Page App client routes correctly.
 
 ---
 
 ## 4. Production Health Checks & Diagnostics
 
-After deployment, verify system health using the built-in diagnostic endpoints:
+After deployment, verify system health using the built-in diagnostic and Actuator endpoints:
 
-### 1. Multi-Provider AI Health Check
+### 1. Spring Boot Actuator Health Check
 ```bash
-curl -X GET https://your-backend.onrender.com/health/ai
+curl -X GET https://your-backend.com/actuator/health
 ```
 **Expected Response**:
 ```json
 {
-  "current_provider": "Groq",
-  "current_model": "llama-3.3-70b-versatile",
-  "available_groq_models": [
-    "llama-3.3-70b-versatile",
-    "deepseek-r1-distill-llama-70b",
-    "qwen/qwen3-32b",
-    "openai/gpt-oss-120b"
-  ],
-  "available_gemini_models": [
-    "models/gemini-3.6-flash",
-    "models/gemini-3.5-flash",
-    "models/gemini-flash-latest"
-  ],
-  "failover_status": "Operational",
-  "last_successful_provider": "Groq",
-  "last_successful_model": "llama-3.3-70b-versatile",
-  "provider_health": {
-    "Groq": "Healthy",
-    "Gemini": "Healthy"
-  }
+  "status": "UP"
 }
 ```
 
-### 2. Full System Diagnostic Status
+### 2. Multi-Provider AI Health Check
 ```bash
-curl -X GET https://your-backend.onrender.com/status
+curl -X GET https://your-backend.com/api/health/ai
 ```
+**Expected Response**:
+```json
+{
+  "status": "UP",
+  "activeProvider": "groq",
+  "fallbackAvailable": true
+}
+```
+
+### 3. Interactive OpenAPI / Swagger Documentation
+Navigate to `https://your-backend.com/swagger-ui.html` for complete interactive endpoint testing.
 
 ---
 
 ## 📋 Production Readiness Checklist
 
-- [x] `PRIMARY_PROVIDER` configured to `groq` and `GROQ_API_KEY` validated.
-- [x] `GEMINI_API_KEY` set as fallback provider.
-- [x] CORS configuration updated with Vercel frontend production URL.
-- [x] `SECRET_KEY` replaced with strong 64-byte random string.
-- [x] Persistent volume mounted on `/app/chroma_db` for ChromaDB vector store.
-- [x] PostgreSQL connection pool configured and verified on Supabase.
-- [x] All 31 automated unit tests passing (`PYTHONPATH=backend python3 -m unittest discover -s backend/tests -p "test_*.py"`).
+- [x] `backend-java` compiles cleanly with Java 21 LTS (`./mvnw clean package`).
+- [x] All 28 automated tests pass (`./mvnw clean test`).
+- [x] Multi-stage `Dockerfile` verified (Temurin 21 JRE runtime).
+- [x] `AI_PRIMARY_PROVIDER` configured to `groq` with `GROQ_API_KEY`.
+- [x] `GEMINI_API_KEY` configured as resilient fallback provider.
+- [x] CORS configuration configured for Vercel production domain.
+- [x] `JWT_SECRET` generated with a cryptographically secure 256-bit key.
+- [x] PostgreSQL connection pool configured via HikariCP and verified on Supabase.
+- [x] Flyway database migrations validated against target schema.
+- [x] Vercel frontend build verified with `VITE_API_URL` pointing to Spring Boot.

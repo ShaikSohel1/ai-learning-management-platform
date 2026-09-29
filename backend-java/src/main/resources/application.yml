@@ -1,0 +1,114 @@
+server:
+  port: ${SERVER_PORT:8000}
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: ai-learning-management-platform
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ai_learning_db}
+    username: ${DATABASE_USERNAME:${DATABASE_USER:shaiksohel}}
+    password: ${DATABASE_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      idle-timeout: 30000
+      connection-timeout: 20000
+      max-lifetime: 1800000
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        show_sql: false
+        jdbc:
+          batch_size: 25
+        order_inserts: true
+        order_updates: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
+
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+# JWT Security
+jwt:
+  secret: ${SECRET_KEY:${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}}
+  expiration-minutes: ${ACCESS_TOKEN_EXPIRE_MINUTES:1440} # 24 hours
+
+# AI Multi-Provider Configuration
+ai:
+  primary-provider: ${PRIMARY_PROVIDER:groq}
+  fallback-providers: ${FALLBACK_PROVIDERS:gemini,openrouter}
+  timeout-seconds: ${AI_TIMEOUT_SECONDS:30.0}
+  max-retries: ${AI_MAX_RETRIES:2}
+  backoff-factor: ${AI_BACKOFF_FACTOR:1.5}
+
+  groq:
+    api-key: ${GROQ_API_KEY:}
+    models: ${GROQ_MODELS:llama-3.3-70b-versatile,deepseek-r1-distill-llama-70b,qwen/qwen3-32b,openai/gpt-oss-120b,llama-3.1-8b-instant}
+    base-url: https://api.groq.com/openai/v1
+
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    models: ${GEMINI_MODELS:gemini-2.5-flash,gemini-2.0-flash,gemini-1.5-flash}
+    embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+    base-url: https://generativelanguage.googleapis.com/v1beta
+
+  openrouter:
+    api-key: ${OPENROUTER_API_KEY:}
+    models: ${OPENROUTER_MODELS:meta-llama/llama-3.3-70b-instruct:free,deepseek/deepseek-r1:free}
+    base-url: https://openrouter.ai/api/v1
+
+# RAG & Vector Store Configuration
+rag:
+  vector-store-type: ${VECTOR_STORE_TYPE:in-memory} # in-memory, pgvector
+  chunk-size: ${CHUNK_SIZE:500}
+  chunk-overlap: ${CHUNK_OVERLAP:50}
+  top-k: ${RAG_TOP_K:4}
+  similarity-threshold: ${RAG_SIMILARITY_THRESHOLD:0.3}
+
+# Email Integration (Resend)
+resend:
+  api-key: ${RESEND_API_KEY:}
+  from-email: ${RESEND_FROM_EMAIL:AI Learning Platform <onboarding@resend.dev>}
+
+# CORS Configuration
+cors:
+  allowed-origins: ${FRONTEND_URLS:${FRONTEND_URL:http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174,https://ai-learning-management-platform.vercel.app}}
+  allowed-origin-patterns: "https://.*\\.vercel\\.app"
+
+# Springdoc OpenAPI / Swagger UI
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+# Actuator Health & Metrics
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+      roles: ADMIN

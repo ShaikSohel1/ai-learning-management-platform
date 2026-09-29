@@ -20,21 +20,26 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: ./backend-java
       dockerfile: Dockerfile
     container_name: ai_lms_backend
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: postgresql://shaiksohel:password@postgres:5432/ai_learning_db
+      SERVER_PORT: 8000
+      SPRING_PROFILES_ACTIVE: prod
+      DATABASE_URL: jdbc:postgresql://postgres:5432/ai_learning_db
+      DATABASE_USERNAME: shaiksohel
+      DATABASE_PASSWORD: password
+      JWT_SECRET: ${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+      JWT_EXPIRATION: 86400000
       PRIMARY_PROVIDER: groq
       GROQ_API_KEY: ${GROQ_API_KEY:-your_groq_api_key_here}
-      GROQ_MODELS: llama-3.3-70b-versatile,deepseek-r1-distill-llama-70b,qwen/qwen3-32b,openai/gpt-oss-120b,llama-3.1-8b-instant
       GEMINI_API_KEY: ${GEMINI_API_KEY:-your_gemini_api_key_here}
-      GEMINI_MODELS: models/gemini-3.6-flash,models/gemini-3.5-flash,models/gemini-flash-latest,models/gemini-3.5-flash-lite,models/gemini-3.1-flash-lite
-      SECRET_KEY: ${SECRET_KEY:-your_jwt_secret_key_here}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-your_openrouter_api_key_here}
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:80,http://frontend:80
     volumes:
-      - ./backend/chroma_db:/app/chroma_db
+      - uploads_data:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -51,3 +56,4 @@ services:
 
 volumes:
   postgres_data:
+  uploads_data:

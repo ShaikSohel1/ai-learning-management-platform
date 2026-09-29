@@ -1,6 +1,6 @@
 # High-Level System Architecture
 
-This document provides a architectural specification of the **AI Learning Management Platform**.
+This document provides an architectural specification of the **AI Learning Management Platform**.
 
 ---
 
@@ -8,41 +8,49 @@ This document provides a architectural specification of the **AI Learning Manage
 
 ```mermaid
 graph TD
-    subgraph Frontend Layer React 18 / Vite
+    subgraph Frontend Layer React 19 / Vite
         UI[User Interface Components] --> Router[React Router V6]
         Router --> Views[Dashboard / AIAssistant / KnowledgeBase / Admin]
         Views --> APIService[Axios API Client Services]
     end
 
-    subgraph API Gateway Layer FastAPI
-        APIService -->|HTTPS REST| MainAPI[FastAPI Application Router]
-        MainAPI --> AuthMiddleware[JWT Authentication Middleware]
-        MainAPI --> CORSMiddleware[CORS Security Filter]
+    subgraph API Gateway & Security Layer Spring Boot 3
+        APIService -->|HTTPS REST| RestControllers[Spring Boot REST Controllers - Port 8000]
+        RestControllers --> CorsFilter[CORS Security Filter]
+        RestControllers --> JwtFilter[Stateless JWT Authentication Filter]
+        JwtFilter --> SecurityContext[Spring Security 6 Context & RBAC]
     end
 
-    subgraph Service Layer Python 3.12+
-        MainAPI --> AIService[AIService Facade]
-        MainAPI --> RAGService[Enterprise RAG Search Engine]
-        MainAPI --> WorkflowEngine[Multi-Agent Workflow Engine]
-        MainAPI --> AuthService[Auth & Token Service]
+    subgraph Service Layer Java 21 LTS
+        RestControllers --> AIService[AiService Facade]
+        RestControllers --> RAGService[RagService Engine]
+        RestControllers --> WorkflowEngine[WorkflowEngine Multi-Agent System]
+        RestControllers --> AuthService[AuthService & Token Service]
+        RestControllers --> CourseService[Course & Lesson Service]
+        RestControllers --> EnrollmentService[Enrollment & Certificate Service]
     end
 
     subgraph Data & Storage Layer
-        AuthService --> SQLAlchemy[SQLAlchemy 2.0 ORM]
-        SQLAlchemy --> Postgres[(Supabase PostgreSQL Serverless)]
-        RAGService --> VectorDB[(ChromaDB Vector Store)]
+        AuthService --> JPA[Spring Data JPA / Hibernate 6]
+        CourseService --> JPA
+        EnrollmentService --> JPA
+        JPA --> Postgres[(Supabase PostgreSQL Serverless)]
+        RAGService --> VectorDB[(InMemoryCosineVectorStore)]
     end
 
     subgraph Multi-Provider AI Engine
-        AIService --> LLMManager[LLMManager Orchestrator]
+        AIService --> LLMManager[LlmManager Orchestrator]
         RAGService --> LLMManager
         WorkflowEngine --> LLMManager
         
-        LLMManager --> GroqProvider[GroqProvider]
-        LLMManager --> GeminiProvider[GeminiProvider]
+        LLMManager --> ProviderRegistry[ProviderRegistry]
+        ProviderRegistry --> GroqProvider[GroqProvider - Llama 3.3 70B]
+        ProviderRegistry --> GeminiProvider[GeminiProvider - Gemini 2.0 Flash]
+        ProviderRegistry --> OpenRouterProvider[OpenRouterProvider - Fallback Gateway]
 
         GroqProvider --> GroqAPI[Groq API Cloud]
         GeminiProvider --> GeminiAPI[Google Gemini Cloud API]
+        OpenRouterProvider --> OpenRouterAPI[OpenRouter Cloud API]
     end
 ```
 
@@ -55,20 +63,20 @@ sequenceDiagram
     autonumber
     actor Student
     participant React as React Client
-    participant API as FastAPI Backend
-    participant RAG as RAGService
-    participant LLM as LLMManager
+    participant API as Spring Boot 3 Backend
+    participant RAG as RagService
+    participant LLM as LlmManager
     participant DB as PostgreSQL DB
 
     Student->>React: Submit Knowledge Query / Chat Prompt
-    React->>API: POST /ai/chat (Bearer JWT)
-    API->>API: Verify JWT Token & User Permissions
-    API->>RAG: search_relevant_chunks(query)
-    RAG-->>API: Return top N context chunks (cosine similarity)
-    API->>LLM: generate_content(prompt + context)
-    LLM->>LLM: Try Groq models -> Gemini fallbacks
-    LLM-->>API: Return synthesized AI answer
-    API->>DB: Log conversation history
+    React->>API: POST /api/ai/chat or /api/knowledge/query (Bearer JWT)
+    API->>API: JwtAuthenticationFilter validates HMAC-SHA256 signature
+    API->>RAG: search(query, topK)
+    RAG-->>API: Return top N context chunks (normalized cosine similarity)
+    API->>LLM: generateContent(prompt + context)
+    LLM->>LLM: Try Groq models -> Gemini fallbacks -> OpenRouter
+    LLM-->>API: Return synthesized AI answer with confidence score
+    API->>DB: Log conversation & audit record via JPA
     API-->>React: 200 OK (Response text + citations)
     React-->>Student: Display AI answer with source citations
 ```

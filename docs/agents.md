@@ -1,6 +1,6 @@
 # Multi-Agent Workflow Engine
 
-This document details the autonomous **Multi-Agent Workflow Engine** built into the AI Learning Management Platform.
+This document details the autonomous **Multi-Agent Workflow Engine** built into the **Spring Boot 3** backend.
 
 ---
 
@@ -11,33 +11,44 @@ graph TD
     UserRequest[Agent Task Request] --> WorkflowEngine[WorkflowEngine Manager]
 
     subgraph Autonomous Agent System
-        WorkflowEngine --> SummarizerAgent[Module Summarizer Agent]
-        WorkflowEngine --> EvaluatorAgent[Assessment Grading Agent]
-        WorkflowEngine --> CuratorAgent[Content Curator Agent]
+        WorkflowEngine --> CareerPlanner[Career Planner Agent]
+        WorkflowEngine --> SkillGap[Skill Gap Agent]
+        WorkflowEngine --> CourseRec[Course Recommendation Agent]
+        WorkflowEngine --> Assessment[Assessment Agent]
+        WorkflowEngine --> Enrollment[Enrollment Agent]
+        WorkflowEngine --> Knowledge[Knowledge Agent]
+        WorkflowEngine --> Certificate[Certificate Agent]
+        WorkflowEngine --> DashboardInsights[Dashboard Insights Agent]
+    end
+
+    subgraph Tool Registry & Action Execution
+        CareerPlanner --> ToolReg[ToolRegistry]
+        CourseRec --> ToolReg
+        Enrollment --> ToolReg
+        Knowledge --> ToolReg
+        Certificate --> ToolReg
+        DashboardInsights --> ToolReg
     end
 
     subgraph LLM Execution Layer
-        SummarizerAgent --> LLMManager[LLMManager Orchestrator]
-        EvaluatorAgent --> LLMManager
-        CuratorAgent --> LLMManager
-
+        WorkflowEngine --> LLMManager[LlmManager Orchestrator]
         LLMManager --> GroqProvider[Groq Multi-Model Chain]
         LLMManager --> GeminiProvider[Gemini Multi-Model Chain]
+        LLMManager --> OpenRouterProvider[OpenRouter Gateway]
     end
 ```
 
 ---
 
-## 🛠️ Specialized Agent Roles
+## 🛠️ 8 Specialized Autonomous Agents
 
-### 1. Module Summarizer Agent
-- **Purpose**: Generates concise, bulleted executive summaries of dense course modules and video transcripts.
-- **Output**: JSON payload with `summary_bullets`, `key_takeaways`, and `estimated_reading_time`.
-
-### 2. Assessment Grading Agent
-- **Purpose**: Evaluates student open-ended essay answers against a grading rubric.
-- **Output**: Numeric score (0-100), detailed feedback, and suggested areas for improvement.
-
-### 3. Content Curator Agent
-- **Purpose**: Analyzes employee skill gaps and generates tailored learning resources and module recommendations.
-- **Output**: Curated resource list with difficulty ratings and skill alignment explanations.
+| Agent | Domain Responsibility | Tools Utilized |
+| :--- | :--- | :--- |
+| **Career Planner Agent** | Decomposes high-level career aspirations into sequential milestone roadmaps. | `course_search_tool` |
+| **Skill Gap Agent** | Calculates delta between current proficiencies and target industry competencies. | None (Analytical Engine) |
+| **Course Recommendation Agent** | Selects and ranks highest-fit curriculum matching missing skill vectors. | `course_search_tool` |
+| **Assessment Agent** | Generates diagnostic quizzes and verifies conceptual retention. | None (Synthesizer) |
+| **Enrollment Agent** | Performs automated course registration and learning progress tracking. | `enroll_course_tool`, `check_progress_tool` |
+| **Knowledge Agent** | Queries enterprise SOPs, policies, and training materials with citations. | `rag_knowledge_tool` |
+| **Certificate Agent** | Verifies 100% completion eligibility and issues digital verifiable credentials. | `generate_certificate_tool`, `check_progress_tool` |
+| **Dashboard Insights Agent** | Analyzes learning velocity, velocity metrics, and drop-off risks. | `dashboard_stats_tool` |

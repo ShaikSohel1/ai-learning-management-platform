@@ -1,217 +1,237 @@
 <div align="center">
   <h1>🚀 AI Learning Management Platform</h1>
-  <p><strong>Enterprise-Grade, Provider-Agnostic AI-Native Learning & Development Ecosystem</strong></p>
+  <p><strong>Enterprise-Grade, Multi-Provider AI-Native Learning & Upskilling Ecosystem</strong></p>
 
-  [![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
-  [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
-  [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-  [![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
-  [![Groq](https://img.shields.io/badge/Groq-F54E00?style=for-the-badge&logo=groq&logoColor=white)](https://groq.com/)
-  [![Gemini](https://img.shields.io/badge/Google_Gemini-8E75B2?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
-  [![ChromaDB](https://img.shields.io/badge/ChromaDB-FF6F61?style=for-the-badge&logo=database&logoColor=white)](https://www.trychroma.com/)
+  [![Java](https://img.shields.io/badge/Java-21_LTS-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
+  [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.4.3-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+  [![Spring Security](https://img.shields.io/badge/Spring_Security-6.x-6DB33F?style=for-the-badge&logo=springsecurity&logoColor=white)](https://spring.io/projects/spring-security)
+  [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+  [![React](https://img.shields.io/badge/React-19_Vite-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
+  [![Groq](https://img.shields.io/badge/Groq-Llama_3.3_70B-F54E00?style=for-the-badge&logo=groq&logoColor=white)](https://groq.com/)
+  [![Google Gemini](https://img.shields.io/badge/Google_Gemini-2.0_Flash-8E75B2?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
+  [![Docker](https://img.shields.io/badge/Docker-Multi_Stage-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 </div>
 
 ---
 
 ## 📖 Overview
 
-The **AI Learning Management Platform** is a full-stack, enterprise-ready learning management ecosystem designed to accelerate career growth, automate corporate upskilling, and power intelligent knowledge discovery.
+The **AI Learning Management Platform** is a production-grade, enterprise-scale learning management ecosystem designed to accelerate career transformation, automate corporate upskilling, and power intelligent document knowledge retrieval.
 
-Built on a **Multi-Provider Multi-Model AI Architecture**, the system routes AI generation requests to **Groq** as the Primary Provider (executing multi-model failover chains across Llama, DeepSeek, and Qwen) and seamlessly fails over to **Google Gemini** if Groq models become unavailable. The platform integrates an **Enterprise Retrieval-Augmented Generation (RAG)** pipeline powered by **ChromaDB** and an autonomous **Multi-Agent Workflow Engine**.
-
----
-
-## ✨ Key Features
-
-- **🌐 Multi-Provider Multi-Model AI Engine**: Executes intra-provider model chains (Groq `llama-3.3-70b-versatile` $\rightarrow$ `deepseek-r1-distill-llama-70b` $\rightarrow$ `qwen/qwen3-32b` $\rightarrow$ `openai/gpt-oss-120b`) before performing inter-provider failover to Google Gemini (`gemini-3.6-flash` $\rightarrow$ `gemini-3.5-flash`).
-- **🧠 Personalized Learning Paths**: Automatically curates multi-week roadmaps tailored to employee career goals, current skill levels, and role expectations.
-- **📚 Enterprise Knowledge Base (RAG)**: Chat directly with internal documents, policy PDFs, and manuals using hybrid semantic search and vector embeddings in ChromaDB.
-- **🤖 Multi-Agent Workflow Engine**: Autonomous AI agents that summarize complex course modules, grade assessments, and curate training materials.
-- **🛡️ Enterprise Security**: Role-Based Access Control (RBAC with Student, Instructor, Admin roles), JWT authentication, bcrypt password hashing, and Supabase security.
-- **📊 Real-Time Diagnostic Health Monitoring**: Provides live provider/model operational telemetry via `GET /health/ai`.
+Engineered with **Java 21 LTS** and **Spring Boot 3**, the backend features:
+- **Multi-Provider AI Resilience**: Zero-downtime AI inference with automatic failover across **Groq** (`llama-3.3-70b-versatile`), **Google Gemini** (`gemini-2.0-flash`), and **OpenRouter** (`meta-llama/llama-3.3-70b-instruct`).
+- **Enterprise RAG Engine**: Hybrid semantic search, context compression, and citation verification over company documents (PDFs, DOCX, TXT) powered by normalized cosine similarity indexing.
+- **Autonomous Multi-Agent Workflow Platform**: 8 specialized cooperating AI agents (Career Planner, Skill Gap, Course Recommendation, Assessment, Enrollment, Knowledge, Certificate, and Dashboard Insights) operating with persistent memory.
+- **Robust Security & RBAC**: Stateless JWT authentication, BCrypt password hashing, and method-level Role-Based Access Control (`STUDENT`, `INSTRUCTOR`, `ADMIN`).
+- **Zero Frontend Disruption**: Seamless dual routing (`/path` and `/api/path`) allowing the modern React 19 / Vite frontend to connect without modification.
 
 ---
 
-## 🏗️ Architecture Overview
+## 🏗️ Architecture
 
 ```mermaid
 graph TD
-    Client[Web Browser - React/Vite] -->|REST / JSON| FastAPI[FastAPI Backend Server]
+    Client[Web Browser - React 19 / Vite] -->|REST / JSON| Gateway[Spring Boot 3 REST Gateway - Port 8000]
 
-    subgraph Authentication & Security
-        FastAPI --> AuthMiddleware[JWT Auth & RBAC Middleware]
-        AuthMiddleware --> Postgres[(PostgreSQL / Supabase)]
+    subgraph Security & Access Control
+        Gateway --> SecurityFilter[Spring Security 6 Filter Chain]
+        SecurityFilter --> JwtService[Stateless JWT / HMAC-SHA256]
+        SecurityFilter --> RBAC[Role-Based Access Control - STUDENT / INSTRUCTOR / ADMIN]
     end
 
-    subgraph Business Logic & Core Services
-        FastAPI --> AIService[AIService Facade]
-        FastAPI --> RAGService[RAGService Engine]
-        FastAPI --> WorkflowEngine[Multi-Agent Workflow Engine]
+    subgraph Service & Persistence Layer
+        SecurityFilter --> ServiceLayer[Enterprise Service Layer]
+        ServiceLayer --> JPA[Spring Data JPA / Hibernate 6]
+        JPA --> Postgres[(PostgreSQL / Supabase)]
+        Postgres -.-> Flyway[Flyway Versioned Migrations]
     end
 
-    subgraph AI Platform Abstraction Layer
-        AIService --> LLMManager[LLMManager Orchestrator]
-        RAGService --> LLMManager
-        WorkflowEngine --> LLMManager
-        LLMManager --> ProviderRegistry[ProviderRegistry]
+    subgraph AI Orchestration Layer
+        ServiceLayer --> AiService[AI Service Facade]
+        AiService --> LlmManager[LlmManager Orchestrator]
+        LlmManager --> ProviderRegistry[ProviderRegistry]
+        ProviderRegistry -->|Primary| Groq[GroqProvider - Llama 3.3 70B]
+        ProviderRegistry -->|Fallback 1| Gemini[GeminiProvider - Gemini 2.0 Flash]
+        ProviderRegistry -->|Fallback 2| OpenRouter[OpenRouterProvider - Fallback Gateway]
     end
 
-    subgraph Multi-Model Provider Execution
-        ProviderRegistry -->|Primary| GroqProvider[GroqProvider]
-        ProviderRegistry -->|Fallback| GeminiProvider[GeminiProvider]
-        
-        GroqProvider -->|Model Chain 1-5| GroqAPI[Groq Cloud API]
-        GeminiProvider -->|Model Chain 1-5| GeminiAPI[Google Gemini API]
+    subgraph Enterprise RAG Pipeline
+        ServiceLayer --> RagService[RagService Engine]
+        RagService --> DocumentLoader[DocumentLoader - PDFBox / POI]
+        RagService --> TextChunker[TextChunker - 500c / 50o]
+        RagService --> EmbeddingService[EmbeddingService]
+        RagService --> VectorStore[VectorStoreService - Cosine Similarity]
+        RagService --> QueryProcessor[QueryProcessor - Intent & Keywords]
+        RagService --> Reranker[Reranker - Hybrid Scoring]
+        RagService --> ContextCompressor[ContextCompressor]
     end
 
-    subgraph Vector Knowledge Storage
-        RAGService --> ChromaDB[(ChromaDB Vector Store)]
+    subgraph Multi-Agent Workflow Engine
+        ServiceLayer --> WorkflowEngine[WorkflowEngine]
+        WorkflowEngine --> AgentManager[AgentManager - Intelligent Router]
+        AgentManager --> Agents[8 Specialized Autonomous Agents]
+        WorkflowEngine --> ToolRegistry[ToolRegistry - Safe System Actions]
+        WorkflowEngine --> AgentMemory[AgentMemoryStore - Context Window]
     end
+```
+
+---
+
+## 🤖 8 Autonomous Specialized Agents
+
+| Agent | Domain Responsibility | Tools Utilized |
+| :--- | :--- | :--- |
+| **Career Planner Agent** | Decomposes high-level career aspirations into sequential milestone roadmaps. | `course_search_tool` |
+| **Skill Gap Agent** | Calculates delta between current proficiencies and target industry competencies. | None (Analytical Engine) |
+| **Course Recommendation Agent** | Selects and ranks highest-fit curriculum matching missing skill vectors. | `course_search_tool` |
+| **Assessment Agent** | Generates diagnostic quizzes and verifies conceptual retention. | None (Synthesizer) |
+| **Enrollment Agent** | Performs automated course registration and learning progress tracking. | `enroll_course_tool`, `check_progress_tool` |
+| **Knowledge Agent** | Queries enterprise SOPs, policies, and training materials with citations. | `rag_knowledge_tool` |
+| **Certificate Agent** | Verifies 100% completion eligibility and issues digital verifiable credentials. | `generate_certificate_tool`, `check_progress_tool` |
+| **Dashboard Insights Agent** | Analyzes learning velocity, velocity metrics, and drop-off risks. | `dashboard_stats_tool` |
+
+---
+
+## 📁 Project Structure
+
+```text
+ai-learning-management-platform/
+├── backend-java/                            # Spring Boot 3 Backend
+│   ├── pom.xml                              # Maven Configuration & Dependencies
+│   ├── Dockerfile                           # Multi-Stage Container Build
+│   ├── .env.example                         # Environment Variables Template
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/com/sohel/ailms/
+│   │   │   │   ├── AiLearningManagementApplication.java
+│   │   │   │   ├── config/                  # SecurityConfig, CorsConfig, OpenApiConfig
+│   │   │   │   ├── controller/              # Auth, Course, Enrollment, AI, Agent, RAG, Admin
+│   │   │   │   ├── service/                 # Business logic, Transactional services
+│   │   │   │   ├── repository/              # Spring Data JPA Repositories
+│   │   │   │   ├── entity/                  # JPA Entities (User, Course, Lesson, Enrollment, etc.)
+│   │   │   │   ├── dto/                     # Request and Response Transfer Objects
+│   │   │   │   ├── security/                # JwtService, CustomUserDetails, AuthFilter
+│   │   │   │   ├── exception/               # GlobalExceptionHandler, Custom Exceptions
+│   │   │   │   └── ai/
+│   │   │   │       ├── provider/            # LlmManager, ProviderRegistry, Groq, Gemini
+│   │   │   │       ├── rag/                 # VectorStore, Chunker, Loader, Reranker
+│   │   │   │       └── workflow/            # WorkflowEngine, AgentManager, 8 Agents
+│   │   │   └── resources/
+│   │   │       ├── application.yml          # Base YAML Configuration
+│   │   │       ├── application-dev.yml      # Development Profile
+│   │   │       ├── application-prod.yml     # Production Profile
+│   │   │       └── db/migration/            # Flyway V1 SQL Migrations
+│   │   └── test/
+│   │       ├── java/com/sohel/ailms/        # 28 Unit & Integration Tests (MockMvc, H2)
+│   │       └── resources/application-test.yml
+├── frontend/                                # React 19 + Vite + Tailwind Frontend
+├── docker-compose.yml                       # Multi-Container Compose Orchestration
+├── MIGRATION_GUIDE.md                       # Comprehensive Python to Java Migration Guide
+├── DATABASE.md                              # Relational Database & Entity Specs
+└── SECURITY.md                              # Security Architecture & Policies
 ```
 
 ---
 
 ## 🛠️ Technology Stack
 
-| Layer | Component | Technologies |
-| :--- | :--- | :--- |
-| **Frontend** | UI & Routing | React 18, Vite, TailwindCSS, React Router V6, Axios, Lucide Icons, Recharts |
-| **Backend** | API Framework | Python 3.12+, FastAPI, Pydantic V2, Uvicorn |
-| **Database** | Relational DB | PostgreSQL, Supabase Serverless, SQLAlchemy 2.0, Alembic |
-| **AI Layer** | Multi-Provider Engine | **Groq SDK / REST**, **Google GenAI SDK**, OpenRouter REST API |
-| **Vector Store** | RAG Search | ChromaDB (`hnsw:cosine` embedding space) |
-| **Containerization** | Infrastructure | Docker, Docker Compose |
+- **Backend Framework**: Spring Boot 3.4.3
+- **Language**: Java 21 LTS
+- **Security**: Spring Security 6, JJWT (io.jsonwebtoken 0.12.6), BCrypt
+- **ORM & Database**: Spring Data JPA, Hibernate 6.6, PostgreSQL Driver, Flyway 10
+- **Document Processing**: Apache PDFBox 3.0.4, Apache POI 5.4.0 (DOCX)
+- **Monitoring & API Docs**: Spring Boot Actuator, SpringDoc OpenAPI 2.8.5 (Swagger UI)
+- **Testing**: JUnit 5, Mockito, Spring Boot Test, MockMvc, AssertJ, H2 Database
+- **Frontend**: React 19, Vite, TailwindCSS, Axios, Lucide Icons
 
 ---
 
-## 📂 Folder Structure
+## 🚀 Quick Start Guide
 
-```text
-.
-├── backend/                            # FastAPI Application Root
-│   ├── app/
-│   │   ├── agents/                     # Multi-Agent Engine & Agent Tools
-│   │   ├── ai/                         # Multi-Provider Multi-Model Layer
-│   │   │   ├── providers/              # Concrete Provider Implementations
-│   │   │   │   ├── base_provider.py    # Abstract Base Class & Failover Exceptions
-│   │   │   │   ├── gemini_provider.py  # Gemini Multi-Model Provider
-│   │   │   │   ├── groq_provider.py    # Groq Multi-Model Provider
-│   │   │   │   └── openrouter_provider.py # OpenRouter Provider
-│   │   │   ├── provider_registry.py    # Dynamic Provider Registry
-│   │   │   ├── llm_manager.py          # Centralized LLM Failover Orchestrator
-│   │   │   ├── ai_service.py           # Business AI Service Facade
-│   │   │   ├── prompt_manager.py       # Prompt Templates
-│   │   │   └── response_parser.py      # JSON Sanitization & Parsing
-│   │   ├── core/                       # Settings & App Config
-│   │   ├── database/                   # SQLAlchemy Engine & Models
-│   │   ├── rag/                        # Enterprise RAG & ChromaDB Integration
-│   │   ├── routers/                    # FastAPI REST Endpoints
-│   │   └── schemas/                    # Pydantic Schemas
-│   ├── tests/                          # Complete Unit & Integration Test Suite
-│   ├── .env.example                    # Environment Configuration Template
-│   └── requirements.txt                # Python Dependencies
-├── frontend/                           # React + Vite Client Application
-│   ├── src/
-│   │   ├── components/                 # TopBar, Sidebar, Modals, Cards
-│   │   ├── pages/                      # Dashboard, AIAssistant, KnowledgeBase, Admin
-│   │   └── services/                   # Axios API Clients & System Services
-└── docs/                               # Detailed Enterprise Documentation
-    ├── architecture.md                 # System Architecture
-    ├── backend.md                      # Backend Specification
-    ├── frontend.md                     # Frontend Specification
-    ├── provider-architecture.md        # AI Provider Deep Dive
-    ├── rag.md                          # Enterprise RAG Engine
-    ├── agents.md                       # Multi-Agent Workflow Engine
-    ├── authentication.md               # Auth & Security Specifications
-    ├── api-reference.md                # Complete API Documentation
-    └── deployment.md                  # Deployment Guide
-```
+### 1. Prerequisites
+- Java 21 LTS JDK installed
+- PostgreSQL 15+ (or Supabase connection string)
+- Node.js 18+ (for frontend)
 
----
-
-## ⚙️ Environment Variables
-
-Copy `backend/.env.example` to `backend/.env` and update values:
-
-```env
-# Multi-Provider AI Platform Configuration
-PRIMARY_PROVIDER=groq
-FALLBACK_PROVIDERS=gemini
-
-# Groq Credentials & Models Chain
-GROQ_API_KEY=your_groq_api_key_here
-GROQ_MODELS=llama-3.3-70b-versatile,deepseek-r1-distill-llama-70b,qwen/qwen3-32b,openai/gpt-oss-120b,llama-3.1-8b-instant
-
-# Gemini Credentials & Models Chain
-GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODELS=models/gemini-3.6-flash,models/gemini-3.5-flash,models/gemini-flash-latest,models/gemini-3.5-flash-lite,models/gemini-3.1-flash-lite
-
-# AI Execution Retries & Timeouts
-AI_TIMEOUT_SECONDS=30.0
-AI_MAX_RETRIES=2
-AI_BACKOFF_FACTOR=1.5
-
-# Database & Security
-DATABASE_URL=postgresql://postgres:password@localhost:5432/ai_learning_db
-SECRET_KEY=your-super-secret-jwt-key
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-
-# Supabase
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your-supabase-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
-```
-
----
-
-## 🚀 Running Locally
-
-### 1. Backend Setup
+### 2. Backend Setup
 ```bash
-cd backend
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+# Navigate to Java backend directory
+cd backend-java
 
-# Run migrations & start FastAPI server
-uvicorn app.main:app --reload --port 8000
+# Copy environment configuration
+cp .env.example .env
+
+# Edit .env with your database credentials and API keys (Groq, Gemini)
+# Run tests
+./mvnw clean test
+
+# Start the Spring Boot application
+./mvnw spring-boot:run
 ```
+The server will start on `http://localhost:8000`.
 
-### 2. Frontend Setup
+- **Swagger UI**: [http://localhost:8000/swagger-ui.html](http://localhost:8000/swagger-ui.html)
+- **OpenAPI JSON**: [http://localhost:8000/v3/api-docs](http://localhost:8000/v3/api-docs)
+- **Actuator Health**: [http://localhost:8000/actuator/health](http://localhost:8000/actuator/health)
+
+### 3. Frontend Setup
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-
-The application will be accessible at `http://localhost:5173`.
+The frontend connects automatically to `http://localhost:8000`.
 
 ---
 
-## 🧪 Testing
+## 🐳 Running with Docker
 
-Run the full automated test suite:
+Run the complete multi-tier application (PostgreSQL + Spring Boot Backend + React Frontend) with one command:
+
 ```bash
-cd backend
-PYTHONPATH=. python3 -m unittest discover -s tests -p "test_*.py"
+docker compose up --build
 ```
 
 ---
 
-## 📚 Detailed Documentation
+## 🧪 Automated Testing Suite
 
-- 📐 **[System Architecture](file:///Users/shaiksohel/Downloads/ai-learning-management-platform/docs/architecture.md)**
-- 🤖 **[Multi-Provider AI Architecture](file:///Users/shaiksohel/Downloads/ai-learning-management-platform/docs/provider-architecture.md)**
-- 🔍 **[Enterprise RAG Engine](file:///Users/shaiksohel/Downloads/ai-learning-management-platform/docs/rag.md)**
-- 👥 **[Multi-Agent Workflows](file:///Users/shaiksohel/Downloads/ai-learning-management-platform/docs/agents.md)**
-- 💾 **[Database Schema & ERD](file:///Users/shaiksohel/Downloads/ai-learning-management-platform/DATABASE.md)**
-- 🔐 **[Security & RBAC](file:///Users/shaiksohel/Downloads/ai-learning-management-platform/SECURITY.md)**
-- 🌐 **[API Reference](file:///Users/shaiksohel/Downloads/ai-learning-management-platform/docs/api-reference.md)**
-- 🚢 **[Deployment Guide](file:///Users/shaiksohel/Downloads/ai-learning-management-platform/DEPLOYMENT.md)**
+The project includes 28 automated tests covering controllers, services, security filters, AI failover, and workflow execution:
+
+```bash
+cd backend-java
+./mvnw test
+```
+
+### Test Coverage Highlights:
+- **`AuthServiceTest`**: User registration, conflict prevention on duplicate emails, login validation, token issuance.
+- **`CourseServiceTest`**: Catalog querying, filtering, course creation by instructors, not-found handling.
+- **`EnrollmentServiceTest`**: Enrollment state transitions, duplicate prevention, 100% completion certificate issuance.
+- **`LlmManagerTest`**: Primary provider success, automatic failover when primary throws 429/500, controlled exception when all providers exhausted.
+- **`RagServiceTest`**: Text chunking, in-memory cosine vector store similarity search, answer generation with citations.
+- **`WorkflowEngineTest`**: Multi-agent routing, tool execution, session memory recording.
+- **`AuthControllerTest` (MockMvc)**: HTTP 201 Created on register, 400 Bad Request on invalid email/password, 401 Unauthorized on unauthenticated `/auth/me`.
+- **`CourseControllerSecurityTest` (MockMvc)**: Public GET access, 401 on unauthenticated POST, 403 Forbidden for STUDENT role, 201 Created for ADMIN/INSTRUCTOR.
 
 ---
 
-## 📄 License
+## 💡 Technical Interview Discussion Points
 
-Distributed under the MIT License. See `LICENSE` for details.
+When discussing this platform in software engineering interviews, key topics include:
+
+1. **Why Spring Boot over FastAPI for Enterprise?**
+   - Strong compile-time typing and maintainability at scale.
+   - Comprehensive ecosystem for enterprise identity (Spring Security), data access (Spring Data JPA), and transactional boundaries (`@Transactional`).
+   - Standardized monitoring and production health metrics out-of-the-box with Actuator.
+
+2. **How does the AI Provider Failover Engine work?**
+   - Implements the Strategy and Chain-of-Responsibility design patterns.
+   - Requests attempt execution with the primary low-latency provider (Groq Llama 3.3). If rate limits (429) or downtime occur, the `LlmManager` transparently catches the failure, logs the incident, and executes against the secondary provider (Gemini 2.0 Flash) without dropping the user request.
+
+3. **How does the RAG Pipeline operate?**
+   - Documents are uploaded via multipart form data, parsed via Apache PDFBox/POI, chunked into 500-character windows with 50-character overlap, embedded into float vectors, and stored in a vector index with normalized cosine similarity search.
+   - User queries undergo keyword extraction and intent analysis, retrieve top-K semantic chunks, pass through a hybrid reranker, compress context, and prompt the LLM to produce verifiable answers with document citations.
+
+4. **JPA Relationship Optimization:**
+   - Entities use `FetchType.LAZY` for collections and parent associations to avoid unintended eager joins.
+   - Specialized queries use `JOIN FETCH` (e.g., `findByUserIdWithCourse`) to eliminate N+1 query problems when rendering dashboards.

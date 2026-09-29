@@ -2,11 +2,11 @@ import api from "./api";
 
 /**
  * Enterprise Service for managing token-based password reset flows
- * via FastAPI REST backend endpoints.
+ * via Spring Boot REST backend endpoints.
  */
 export const passwordService = {
   /**
-   * Sends a password reset request email via FastAPI backend.
+   * Sends a password reset request email via Spring Boot backend.
    */
   async sendResetEmail(email) {
     const response = await api.post("/auth/forgot-password", { email });

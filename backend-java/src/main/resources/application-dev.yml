@@ -1,0 +1,16 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+
+logging:
+  level:
+    root: INFO
+    com.sohel.ailms: DEBUG
+    org.springframework.security: INFO
+    org.hibernate.SQL: INFO

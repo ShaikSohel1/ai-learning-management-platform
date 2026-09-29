@@ -1,0 +1,78 @@
+package com.sohel.ailms.controller;
+
+import com.sohel.ailms.dto.auth.*;
+import com.sohel.ailms.security.CustomUserDetails;
+import com.sohel.ailms.service.AuthService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping({"/auth", "/api/auth"})
+@Tag(name = "Authentication", description = "User registration, authentication, profile, and password reset endpoints")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthService authService;
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a new user account")
+    public MessageResponse register(@Valid @RequestBody RegisterRequest request) {
+        return authService.registerUser(request);
+    }
+
+    @PostMapping("/login")
+    @Operation(summary = "Authenticate user and issue JWT bearer token")
+    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.loginUser(request);
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "Get current authenticated user profile")
+    public UserResponse getMe(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        return authService.getCurrentUser(userDetails.getId());
+    }
+
+    @GetMapping("/admin")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Admin dashboard verification endpoint")
+    public Map<String, Object> adminDashboard(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        return Map.of(
+                "message", "Welcome Admin",
+                "user", userDetails.getName()
+        );
+    }
+
+    @PostMapping("/update-password")
+    @Operation(summary = "Update user password directly")
+    public MessageResponse updatePassword(@Valid @RequestBody UpdatePasswordRequest request) {
+        return authService.updateUserPassword(request.getEmail(), request.getNewPassword());
+    }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Request secure password reset email")
+    public MessageResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        return authService.requestPasswordReset(request.getEmail());
+    }
+
+    @GetMapping("/validate-reset-token")
+    @Operation(summary = "Validate reset token validity and expiration")
+    public MessageResponse validateResetToken(@RequestParam("token") String token) {
+        return authService.validateResetToken(token);
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Reset password using verified token")
+    public MessageResponse resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        return authService.resetPasswordWithToken(request.getToken(), request.getPassword(), request.getConfirmPassword());
+    }
+}

@@ -1,6 +1,6 @@
 # Enterprise Retrieval-Augmented Generation (RAG) Engine
 
-This document details the architecture, vector search pipeline, and document ingestion engine powering the **Enterprise Knowledge Base**.
+This document details the architecture, vector search pipeline, and document ingestion engine powering the **Enterprise Knowledge Base** in **Spring Boot 3**.
 
 ---
 
@@ -9,18 +9,19 @@ This document details the architecture, vector search pipeline, and document ing
 ```mermaid
 graph TD
     subgraph Document Ingestion Pipeline
-        Doc[PDF / TXT Document Upload] --> Chunker[Recursive Character Text Splitter]
-        Chunker -->|500 char chunks / 50 overlap| Embedder[Vector Embedding Engine]
-        Embedder -->|Cosine Similarity Matrix| ChromaDB[(ChromaDB Vector Store)]
+        Doc[PDF / DOCX / TXT Document Upload] --> Loader[DocumentLoader - PDFBox / POI]
+        Loader --> Chunker[TextChunker - 500 char / 50 overlap]
+        Chunker --> Embedder[EmbeddingService - Dense Vector]
+        Embedder --> VectorStore[(VectorStoreService - Cosine Similarity Index)]
     end
 
     subgraph Hybrid Query Retrieval Pipeline
-        UserQuery[User Knowledge Query] --> QueryEmbedder[Query Embedding Generator]
-        QueryEmbedder --> VectorSearch[ChromaDB ANN Cosine Search]
+        UserQuery[User Knowledge Query] --> QueryProcessor[QueryProcessor - Intent & Keywords]
+        QueryProcessor --> VectorSearch[VectorStoreService Cosine Search]
         VectorSearch --> TopChunks[Top N Vector Chunks]
-        TopChunks --> Ranker[Re-Ranking & Score Normalizer]
-        Ranker --> ContextFormatter[Context Window Formatter]
-        ContextFormatter --> LLMManager[LLMManager Orchestrator]
+        TopChunks --> Ranker[Reranker - Hybrid Score Normalizer]
+        Ranker --> ContextCompressor[ContextCompressor - Token Budget Optimization]
+        ContextCompressor --> LLMManager[LlmManager Orchestrator]
         LLMManager --> SynthesizedAnswer[Synthesized Response with Citations]
     end
 ```
@@ -29,6 +30,7 @@ graph TD
 
 ## 🔍 Ingestion & Hybrid Search Details
 
-1. **Chunking Strategy**: Documents are split into 500-character chunks with a 50-character overlap to preserve semantic continuity across paragraph boundaries.
-2. **Metadata Tagging**: Each chunk is persisted in ChromaDB with `doc_id`, `filename`, `user_id`, `chunk_index`, and `created_at` metadata fields.
-3. **Deletion Audit Policy**: Document deletions execute transactional removal of both the document database record and all corresponding vector chunks from ChromaDB by `doc_id`.
+1. **Chunking Strategy**: Documents are parsed with Apache PDFBox (PDF) and Apache POI (DOCX), then split into 500-character chunks with a 50-character overlap to preserve semantic continuity across paragraph boundaries.
+2. **Normalized Vector Indexing**: `InMemoryCosineVectorStore` indexes embeddings with cosine similarity calculation, providing ultra-low-latency similarity search without requiring external SaaS vector databases.
+3. **Metadata Tagging**: Each chunk is indexed with `doc_id`, `filename`, `user_id`, `chunk_index`, and `created_at` metadata fields.
+4. **Transactional Deletion**: Document deletions execute removal of both the document entity record and all corresponding vector chunks by `doc_id`.

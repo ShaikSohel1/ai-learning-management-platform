@@ -1,65 +1,74 @@
 # Project Structure
 
-The repository is divided into clear functional boundaries, predominantly split between the `frontend/` (React) and `backend/` (FastAPI) ecosystems.
+The repository is organized into distinct, enterprise-grade tiers: the `frontend/` (React 19 / Vite) client application and the `backend-java/` (Java 21 / Spring Boot 3) backend service.
 
 ```text
 ai-learning-management-platform/
 │
-├── backend/                        # 🐍 FastAPI Backend Application
-│   ├── alembic/                    # Database migration tracking
-│   │   ├── versions/               # Auto-generated SQL diffs
-│   │   └── env.py                  # Migration execution environment
-│   │
-│   ├── app/                        # Application Source Code
-│   │   ├── agents/                 # Autonomous AI Workflow Logic
-│   │   ├── ai/                     # Gemini SDK Client & Prompt Managers
-│   │   ├── core/                   # Global Configs, JWT, & Logging
-│   │   ├── database/               # SQLAlchemy Engine & Session generation
-│   │   ├── dependencies/           # FastAPI Injection (Auth & RBAC)
-│   │   ├── models/                 # SQLAlchemy ORM Classes (Tables)
-│   │   ├── rag/                    # Retrieval Augmented Generation logic
-│   │   ├── routers/                # API Endpoints (Controllers)
-│   │   ├── schemas/                # Pydantic Types (Validation DTOs)
-│   │   └── services/               # Core Business Logic (CRUD & integrations)
-│   │
-│   ├── chroma_db/                  # Vector DB Storage (Ignored in Git)
-│   ├── tests/                      # Pytest Suites for unit testing
-│   ├── requirements.txt            # Python dependencies
-│   ├── .env.example                # Template for environment variables
-│   └── alembic.ini                 # Alembic configuration
+├── backend-java/                            # ☕ Java 21 / Spring Boot 3 Backend
+│   ├── pom.xml                              # Maven Configuration & Dependencies
+│   ├── Dockerfile                           # Multi-Stage Container Build (Temurin 21)
+│   ├── .env.example                         # Environment Variables Template
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/com/sohel/ailms/
+│   │   │   │   ├── AiLearningManagementApplication.java
+│   │   │   │   ├── config/                  # SecurityConfig, CorsConfig, OpenApiConfig
+│   │   │   │   ├── controller/              # REST Controllers (Dual routing: /path & /api/path)
+│   │   │   │   ├── service/                 # Transactional Business Logic
+│   │   │   │   ├── repository/              # Spring Data JPA Repositories
+│   │   │   │   ├── entity/                  # JPA Relational Entities
+│   │   │   │   ├── dto/                     # Request/Response Transfer Objects
+│   │   │   │   ├── security/                # JwtService, CustomUserDetails, AuthFilter
+│   │   │   │   ├── exception/               # GlobalExceptionHandler & Custom Exceptions
+│   │   │   │   └── ai/
+│   │   │   │       ├── provider/            # LlmManager, ProviderRegistry, Groq, Gemini
+│   │   │   │       ├── rag/                 # VectorStore, Chunker, Loader, Reranker
+│   │   │   │       └── workflow/            # WorkflowEngine, AgentManager, 8 Agents
+│   │   │   └── resources/
+│   │   │       ├── application.yml          # Base Configuration
+│   │   │       ├── application-dev.yml      # Development Profile
+│   │   │       ├── application-prod.yml     # Production Profile
+│   │   │       └── db/migration/            # Flyway V1 SQL Migrations
+│   │   └── test/
+│   │       ├── java/com/sohel/ailms/        # 28 Automated Tests (JUnit 5, MockMvc, AssertJ)
+│   │       └── resources/application-test.yml # H2 In-Memory DB Test Profile
+│   └── mvnw, mvnw.cmd                       # Maven Wrapper Executables
 │
-├── frontend/                       # ⚛️ React & Vite Frontend Application
-│   ├── public/                     # Static assets (Favicons, manifest)
-│   ├── src/                        # Source Code
-│   │   ├── assets/                 # Images and SVGs
-│   │   ├── components/             # Reusable UI elements (Buttons, Cards)
-│   │   ├── context/                # React Contexts (AuthContext)
-│   │   ├── pages/                  # Route-level components (Dashboard, Login)
-│   │   ├── services/               # Axios API clients
-│   │   ├── App.jsx                 # Application entry and React Router
-│   │   ├── index.css               # Tailwind directives and Global CSS
-│   │   └── main.jsx                # React DOM binding
-│   │
-│   ├── package.json                # NPM Scripts and dependencies
-│   ├── tailwind.config.js          # Tailwind theme and plugin config
-│   └── vite.config.js              # Vite build configurations
+├── frontend/                                # ⚛️ React 19 + Vite Frontend Application
+│   ├── public/                              # Static assets (Favicons, manifest)
+│   ├── src/                                 # Source Code
+│   │   ├── assets/                          # Images and SVGs
+│   │   ├── components/                      # Reusable UI elements (TopBar, Sidebar, Modal)
+│   │   ├── context/                         # React Contexts (AuthContext)
+│   │   ├── pages/                           # Route-level components (Dashboard, AIAssistant, etc.)
+│   │   ├── services/                        # Axios API clients
+│   │   ├── App.jsx                          # Application entry and React Router
+│   │   ├── index.css                        # Global CSS
+│   │   └── main.jsx                         # React DOM binding
+│   ├── package.json                         # NPM Scripts and dependencies
+│   ├── vercel.json                          # Vercel deployment configuration
+│   └── vite.config.js                       # Vite build configurations
 │
-├── docs/                           # 📚 Comprehensive Documentation
-│   ├── API.md                      # REST Endpoint docs
-│   ├── ARCHITECTURE.md             # System design docs
-│   ├── AI_ASSISTANT.md             # RAG and Agent docs
-│   └── PROJECT_STRUCTURE.md        # This file
+├── docs/                                    # 📚 Comprehensive Documentation
+│   ├── api.md                               # REST Endpoint docs
+│   ├── architecture.md                      # System design docs
+│   ├── AI_ASSISTANT.md                      # RAG and Agent docs
+│   ├── backend.md                           # Spring Boot architecture docs
+│   ├── provider-architecture.md             # Multi-Provider AI Failover docs
+│   └── PROJECT_STRUCTURE.md                 # This file
 │
-├── docker-compose.yml              # Container orchestration
-├── README.md                       # Main repository landing page
-├── DEPLOYMENT.md                   # Environment setup guides
-├── DATABASE.md                     # Schema definitions and ERD
-├── SECURITY.md                     # Authorization and InfoSec rules
-├── SUPABASE_SETUP.md               # DB configuration instructions
-└── MIGRATION_GUIDE.md              # Historical database migration notes
+├── docker-compose.yml                       # Multi-Container Compose Orchestration
+├── README.md                                # Main repository landing page
+├── DEPLOYMENT.md                            # Production deployment guides
+├── DATABASE.md                              # Schema definitions and ERD
+├── SECURITY.md                              # Security Architecture & Policies
+├── SUPABASE_SETUP.md                        # Supabase & Flyway setup instructions
+└── MIGRATION_GUIDE.md                       # Comprehensive Python to Java Migration Guide
 ```
 
 ### Key Conventions
 
-- **Separation of Concerns (Backend)**: Do not write database queries directly in the `routers/`. Routers handle HTTP translation, while `services/` handle the actual business logic.
+- **Separation of Concerns (Backend)**: Controllers (`controller/`) handle HTTP request validation and mapping, services (`service/`) handle business logic and transaction boundaries (`@Transactional`), and repositories (`repository/`) manage persistence via Spring Data JPA.
+- **DTO Immutability & Serialization**: All request/response payloads use dedicated DTO classes with `@JsonProperty` snake_case mappings matching the frontend client conventions.
 - **Component Reusability (Frontend)**: Small, generic UI elements belong in `src/components/`, while page-specific assemblies belong in `src/pages/`.

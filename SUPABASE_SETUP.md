@@ -1,6 +1,6 @@
 # Supabase PostgreSQL Integration & Setup Guide
 
-This guide details setting up **Supabase Serverless PostgreSQL** for the **AI Learning Management Platform**.
+This guide details setting up **Supabase Serverless PostgreSQL** for the **AI Learning Management Platform** powered by **Java 21 LTS** and **Spring Boot 3**.
 
 ---
 
@@ -10,10 +10,11 @@ Supabase provides the managed PostgreSQL database, authentication services, and 
 
 ```mermaid
 graph TD
-    FastAPI[FastAPI Backend Application] -->|SQLAlchemy Engine / SessionPool| SupabasePooler[Supabase Connection Pooler :5432]
+    SpringBoot[Spring Boot 3 Backend Application] -->|HikariCP Connection Pool :5432| SupabasePooler[Supabase Connection Pooler :5432]
     SupabasePooler --> Postgres[(PostgreSQL Serverless DB)]
 
     subgraph Security & Isolation
+        Postgres --> Flyway[Flyway Migrations V1]
         Postgres --> RLS[Row-Level Security Policies]
         Postgres --> Tables[users, courses, enrollments, learning_paths, notifications]
     end
@@ -34,9 +35,9 @@ graph TD
 ### Step 2: Retrieve API Keys & Connection Strings
 
 In Supabase Dashboard under **Project Settings $\rightarrow$ Database**:
-1. Copy **Connection String (Transaction Pooler)**:
+1. Copy **Connection String (Transaction Pooler or Direct)**:
    ```text
-   DATABASE_URL=postgresql://postgres.[PROJECT_REF]:[PASSWORD]@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres
+   jdbc:postgresql://aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require
    ```
 
 In Supabase Dashboard under **Project Settings $\rightarrow$ API**:
@@ -49,20 +50,21 @@ In Supabase Dashboard under **Project Settings $\rightarrow$ API**:
 
 ### Step 3: Run Database Migrations
 
-Use Python SQLAlchemy to automatically provision all tables, indexes, and foreign keys:
+Database migrations are managed automatically through **Flyway**:
 
-```bash
-cd backend
-export DATABASE_URL="postgresql://postgres.[PROJECT_REF]:[PASSWORD]@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres"
-
-python3 -c "from app.database.database import engine, Base; import app.models; Base.metadata.create_all(bind=engine)"
-```
+1. Migrations reside in `backend-java/src/main/resources/db/migration/V1__initial_schema.sql`.
+2. When Spring Boot starts up with database credentials configured, Flyway runs automatically to provision all tables, sequences, foreign keys, and indexes.
+3. Alternatively, you can run migrations directly via the Maven wrapper:
+   ```bash
+   cd backend-java
+   ./mvnw flyway:migrate -Dflyway.url="jdbc:postgresql://..." -Dflyway.user="postgres" -Dflyway.password="..."
+   ```
 
 ---
 
-### Step 4: Configure Row-Level Security (RLS) Policies
+### Step 4: Configure Row-Level Security (RLS) Policies (Optional)
 
-Run the following SQL snippet in the Supabase SQL Editor to enable RLS:
+Run the following SQL snippet in the Supabase SQL Editor if enabling RLS policies:
 
 ```sql
 -- Enable RLS on users table
@@ -82,13 +84,15 @@ CREATE POLICY "Users view own enrollments" ON enrollments
 
 ---
 
-### Step 5: Update `backend/.env`
+### Step 5: Update `backend-java/.env`
 
-Add the Supabase credentials to your `backend/.env`:
+Add your Supabase credentials to `backend-java/.env`:
 
 ```env
-DATABASE_URL=postgresql://postgres.[PROJECT_REF]:[PASSWORD]@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres
-SUPABASE_URL=https://[PROJECT_REF].supabase.co
+SPRING_DATASOURCE_URL=jdbc:postgresql://aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require
+SPRING_DATASOURCE_USERNAME=postgres.YOUR_PROJECT_REF
+SPRING_DATASOURCE_PASSWORD=YOUR_SECURE_PASSWORD
+SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
