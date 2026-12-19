@@ -5,12 +5,13 @@ server:
   compression:
     enabled: true
     min-response-size: 1024
-  error:
-    include-stacktrace: never
 
 spring:
   application:
     name: ai-learning-management-platform
+  web:
+    error:
+      include-stacktrace: never
   config:
     import:
       - optional:file:.env[.properties]

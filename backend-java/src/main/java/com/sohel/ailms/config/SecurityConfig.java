@@ -1,6 +1,6 @@
 package com.sohel.ailms.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.sohel.ailms.security.CustomUserDetailsService;
 import com.sohel.ailms.security.JwtAuthenticationFilter;
 import com.sohel.ailms.security.RateLimitFilter;
@@ -139,8 +139,7 @@ public class SecurityConfig {
 
     @Bean
     public AuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
-        authProvider.setUserDetailsService(userDetailsService);
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);
         authProvider.setPasswordEncoder(passwordEncoder());
         return authProvider;
     }

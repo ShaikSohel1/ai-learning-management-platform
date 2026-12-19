@@ -1,7 +1,8 @@
 package com.sohel.ailms.ai.provider;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.sohel.ailms.exception.ProviderUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,7 +37,7 @@ public class GroqProvider implements AiProvider {
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
     private volatile String activeModel;
 
     @Override
@@ -141,7 +142,7 @@ public class GroqProvider implements AiProvider {
             JsonNode root = objectMapper.readTree(httpResponse.body());
             JsonNode choices = root.path("choices");
             if (choices.isArray() && !choices.isEmpty()) {
-                return choices.get(0).path("message").path("content").asText();
+                return choices.get(0).path("message").path("content").asString("");
             }
             throw new RuntimeException("No choice returned in Groq response: " + httpResponse.body());
         } else {

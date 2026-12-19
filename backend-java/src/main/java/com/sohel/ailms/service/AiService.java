@@ -1,7 +1,8 @@
 package com.sohel.ailms.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.sohel.ailms.ai.provider.LlmManager;
 import com.sohel.ailms.dto.ai.*;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +20,7 @@ public class AiService {
     private static final Logger log = LoggerFactory.getLogger(AiService.class);
 
     private final LlmManager llmManager;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     // In-memory conversation history: userId -> List of message pairs
     private final Map<Integer, List<Map<String, String>>> conversationStore = new ConcurrentHashMap<>();
@@ -75,11 +76,11 @@ public class AiService {
             if (coursesNode.isArray()) {
                 for (JsonNode c : coursesNode) {
                     courses.add(RecommendedCourseDto.builder()
-                            .title(c.path("title").asText("Recommended Course"))
-                            .description(c.path("description").asText(""))
-                            .category(c.path("category").asText("General"))
-                            .difficulty(c.path("difficulty").asText("Beginner"))
-                            .reason(c.path("reason").asText("Addresses competency gaps"))
+                            .title(c.path("title").asString("Recommended Course"))
+                            .description(c.path("description").asString(""))
+                            .category(c.path("category").asString("General"))
+                            .difficulty(c.path("difficulty").asString("Beginner"))
+                            .reason(c.path("reason").asString("Addresses competency gaps"))
                             .build());
                 }
             }
@@ -92,24 +93,24 @@ public class AiService {
                     List<String> skills = new ArrayList<>();
                     if (s.path("skills_to_acquire").isArray()) {
                         for (JsonNode sk : s.path("skills_to_acquire")) {
-                            skills.add(sk.asText());
+                            skills.add(sk.asString(""));
                         }
                     }
 
                     steps.add(RoadmapStepDto.builder()
                             .week(s.path("week").asInt(defaultWeek++))
-                            .topic(s.path("topic").asText("Milestone Topic"))
-                            .description(s.path("description").asText(""))
+                            .topic(s.path("topic").asString("Milestone Topic"))
+                            .description(s.path("description").asString(""))
                             .skillsToAcquire(skills)
                             .build());
                 }
             }
 
             return LearningPathResponse.builder()
-                    .careerGoal(root.path("career_goal").asText(careerGoal))
-                    .summary(root.path("summary").asText("Personalized AI Learning Roadmap"))
-                    .estimatedDuration(root.path("estimated_duration").asText("6-8 Weeks"))
-                    .difficulty(root.path("difficulty").asText("Intermediate"))
+                    .careerGoal(root.path("career_goal").asString(careerGoal))
+                    .summary(root.path("summary").asString("Personalized AI Learning Roadmap"))
+                    .estimatedDuration(root.path("estimated_duration").asString("6-8 Weeks"))
+                    .difficulty(root.path("difficulty").asString("Intermediate"))
                     .recommendedCourses(courses)
                     .learningPath(steps)
                     .build();

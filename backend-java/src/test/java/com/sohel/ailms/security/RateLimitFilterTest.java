@@ -1,6 +1,6 @@
 package com.sohel.ailms.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
@@ -14,7 +14,7 @@ class RateLimitFilterTest {
     @Test
     @DisplayName("Blocks auth requests exceeding per-minute threshold with HTTP 429")
     void rateLimiter_ExceedsLimit_Returns429() throws Exception {
-        RateLimitFilter filter = new RateLimitFilter(new ObjectMapper(), true, 2, 10);
+        RateLimitFilter filter = new RateLimitFilter(JsonMapper.builder().build(), true, 2, 10);
 
         for (int i = 0; i < 2; i++) {
             MockHttpServletRequest req = new MockHttpServletRequest("POST", "/auth/login");

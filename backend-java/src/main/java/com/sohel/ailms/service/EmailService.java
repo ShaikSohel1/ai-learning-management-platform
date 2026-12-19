@@ -1,6 +1,7 @@
 package com.sohel.ailms.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,7 +37,7 @@ public class EmailService {
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     public boolean sendPasswordResetEmail(String toEmail, String userName, String resetToken) {
         String frontendUrl = (configuredFrontendUrl != null && !configuredFrontendUrl.isBlank())
