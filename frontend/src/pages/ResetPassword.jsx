@@ -7,6 +7,7 @@ import PasswordStrengthMeter from "../components/common/PasswordStrengthMeter";
 import LoadingButton from "../components/common/LoadingButton";
 import SuccessCard from "../components/common/SuccessCard";
 import ToastNotification from "../components/common/ToastNotification";
+import { extractApiError } from "../services/api";
 import passwordService from "../services/passwordService";
 import "../styles/login.css";
 
@@ -97,7 +98,7 @@ export function ResetPassword() {
       console.error("Password update error:", err);
       setToast({
         type: "error",
-        message: err.response?.data?.detail || err.message || "Failed to reset password.",
+        message: extractApiError(err, "Failed to reset password."),
       });
     } finally {
       setLoading(false);

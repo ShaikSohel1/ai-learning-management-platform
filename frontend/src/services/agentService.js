@@ -64,6 +64,28 @@ export const agentService = {
     const response = await api.get("/agents/history");
     return response.data;
   },
+
+  /**
+   * Downloads iCalendar (.ics) study plan using Authorization header (no token in URL).
+   * @param {string} courseTitle
+   */
+  async exportIcsCalendar(courseTitle = "Backend Architecture") {
+    const response = await api.get("/agents/calendar/export-ics", {
+      params: { course_title: courseTitle },
+      responseType: "blob",
+    });
+    return response.data;
+  },
+
+  /**
+   * Downloads Learning Progress CSV report using Authorization header (no token in URL).
+   */
+  async exportProgressCsv() {
+    const response = await api.get("/agents/reports/progress-csv", {
+      responseType: "blob",
+    });
+    return response.data;
+  },
 };
 
 export default agentService;

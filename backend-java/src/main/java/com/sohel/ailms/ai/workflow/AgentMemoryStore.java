@@ -5,10 +5,11 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 @Component
 public class AgentMemoryStore {
+
+    private static final int MAX_ENTRIES_PER_USER = 50;
 
     public static class MemoryEntry {
         public String agentName;
@@ -24,28 +25,34 @@ public class AgentMemoryStore {
         }
     }
 
-    private final Map<Integer, List<MemoryEntry>> memory = new ConcurrentHashMap<>();
+    private final Map<Integer, Deque<MemoryEntry>> memory = new ConcurrentHashMap<>();
 
     public void recordDecision(Integer userId, String agentName, String decisionSummary, Map<String, Object> outputData) {
         if (userId == null) return;
-        List<MemoryEntry> entries = memory.computeIfAbsent(userId, k -> new CopyOnWriteArrayList<>());
-        entries.add(0, new MemoryEntry(agentName, decisionSummary, outputData));
-        if (entries.size() > 50) {
-            entries.remove(entries.size() - 1);
+        Deque<MemoryEntry> entries = memory.computeIfAbsent(userId, k -> new ArrayDeque<>());
+        synchronized (entries) {
+            entries.addFirst(new MemoryEntry(agentName, decisionSummary, outputData));
+            while (entries.size() > MAX_ENTRIES_PER_USER) {
+                entries.removeLast();
+            }
         }
     }
 
     public List<Map<String, Object>> getMemorySummary(Integer userId) {
         if (userId == null) return List.of();
-        List<MemoryEntry> entries = memory.getOrDefault(userId, List.of());
+        Deque<MemoryEntry> entries = memory.get(userId);
+        if (entries == null) return List.of();
+
         List<Map<String, Object>> result = new ArrayList<>();
-        for (MemoryEntry e : entries) {
-            result.add(Map.of(
-                    "agent_name", e.agentName,
-                    "decision_summary", e.decisionSummary,
-                    "output_data", e.outputData != null ? e.outputData : Map.of(),
-                    "timestamp", e.timestamp
-            ));
+        synchronized (entries) {
+            for (MemoryEntry e : entries) {
+                result.add(Map.of(
+                        "agent_name", e.agentName != null ? e.agentName : "",
+                        "decision_summary", e.decisionSummary != null ? e.decisionSummary : "",
+                        "output_data", e.outputData != null ? e.outputData : Map.of(),
+                        "timestamp", e.timestamp != null ? e.timestamp : ""
+                ));
+            }
         }
         return result;
     }

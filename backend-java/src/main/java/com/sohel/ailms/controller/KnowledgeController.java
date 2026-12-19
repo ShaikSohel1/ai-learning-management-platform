@@ -3,6 +3,7 @@ package com.sohel.ailms.controller;
 import com.sohel.ailms.dto.knowledge.*;
 import com.sohel.ailms.exception.BadRequestException;
 import com.sohel.ailms.exception.ResourceNotFoundException;
+import com.sohel.ailms.exception.UnauthorizedException;
 import com.sohel.ailms.security.CustomUserDetails;
 import com.sohel.ailms.service.RagService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,10 +12,12 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,14 +34,24 @@ public class KnowledgeController {
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Upload enterprise document into vector knowledge base")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('INSTRUCTOR')")
+    @Operation(summary = "Upload enterprise document into vector knowledge base (Instructor/Admin only)")
     public DocumentMetadataDto uploadDocument(
             @RequestParam("file") MultipartFile file,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        String filename = file.getOriginalFilename();
-        if (filename == null || filename.isBlank()) {
+        CustomUserDetails user = requireUser(userDetails);
+        if (file == null || file.isEmpty()) {
+            throw new BadRequestException("Uploaded file must not be empty.");
+        }
+
+        String rawFilename = file.getOriginalFilename();
+        if (rawFilename == null || rawFilename.isBlank()) {
             throw new BadRequestException("Uploaded file must have a filename.");
+        }
+        String filename = Paths.get(rawFilename).getFileName().toString().trim();
+        if (filename.isBlank()) {
+            throw new BadRequestException("Uploaded file must have a valid filename.");
         }
 
         int dot = filename.lastIndexOf('.');
@@ -50,8 +63,9 @@ public class KnowledgeController {
 
         try {
             byte[] bytes = file.getBytes();
-            String uploader = userDetails != null ? userDetails.getName() : "Enterprise User";
-            return ragService.ingestDocument(filename, bytes, uploader);
+            return ragService.ingestDocument(filename, bytes, user.getName());
+        } catch (BadRequestException ex) {
+            throw ex;
         } catch (Exception ex) {
             throw new BadRequestException("Failed to ingest document: " + ex.getMessage());
         }
@@ -89,16 +103,14 @@ public class KnowledgeController {
             @Valid @RequestBody KnowledgeAskRequest payload,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        Integer userId = userDetails != null ? userDetails.getId() : 1;
-        String userName = userDetails != null ? userDetails.getName() : "Enterprise Learner";
-        String email = userDetails != null ? userDetails.getUsername() : "user@enterprise.com";
-        String dept = userDetails != null && userDetails.getDepartment() != null ? userDetails.getDepartment() : "Engineering";
+        CustomUserDetails user = requireUser(userDetails);
+        String dept = user.getDepartment() != null ? user.getDepartment() : "Engineering";
 
         return ragService.askQuestion(
                 payload.getEffectiveQuery(),
-                userId,
-                userName,
-                email,
+                user.getId(),
+                user.getName(),
+                user.getUsername(),
                 dept,
                 payload.getTopK() != null ? payload.getTopK() : 4,
                 payload.getThreshold() != null ? payload.getThreshold() : 0.3
@@ -108,15 +120,13 @@ public class KnowledgeController {
     @GetMapping("/history")
     @Operation(summary = "Get user search history log")
     public List<SearchHistoryItemDto> getSearchHistory(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        Integer userId = userDetails != null ? userDetails.getId() : 1;
-        return ragService.getUserSearchHistory(userId);
+        return ragService.getUserSearchHistory(requireUser(userDetails).getId());
     }
 
     @DeleteMapping("/history")
     @Operation(summary = "Clear user search history log")
     public Map<String, Object> clearSearchHistory(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        Integer userId = userDetails != null ? userDetails.getId() : 1;
-        ragService.clearUserSearchHistory(userId);
+        ragService.clearUserSearchHistory(requireUser(userDetails).getId());
         return Map.of(
                 "success", true,
                 "message", "Search history log cleared successfully."
@@ -130,13 +140,15 @@ public class KnowledgeController {
     }
 
     @PostMapping("/reindex")
-    @Operation(summary = "Re-index vector collection")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('INSTRUCTOR')")
+    @Operation(summary = "Re-index vector collection (Instructor/Admin only)")
     public Map<String, Object> reindexCollection() {
         return ragService.reindexCollection();
     }
 
     @DeleteMapping("/{document_id}")
-    @Operation(summary = "Delete document from vector knowledge base")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('INSTRUCTOR')")
+    @Operation(summary = "Delete document from vector knowledge base (Instructor/Admin only)")
     public Map<String, Object> deleteDocument(@PathVariable("document_id") String documentId) {
         boolean deleted = ragService.deleteDocument(documentId);
         if (!deleted) {
@@ -147,5 +159,12 @@ public class KnowledgeController {
                 "message", String.format("Document '%s' successfully deleted from Knowledge Base.", documentId),
                 "document_id", documentId
         );
+    }
+
+    private CustomUserDetails requireUser(CustomUserDetails userDetails) {
+        if (userDetails == null) {
+            throw new UnauthorizedException("Authentication required");
+        }
+        return userDetails;
     }
 }

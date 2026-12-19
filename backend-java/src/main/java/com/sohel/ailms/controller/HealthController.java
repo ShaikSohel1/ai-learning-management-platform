@@ -5,6 +5,8 @@ import com.sohel.ailms.ai.rag.VectorStoreService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,6 +18,8 @@ import java.util.Map;
 @Tag(name = "Health Monitoring", description = "System diagnostic health checks for database, AI engine, and vector store")
 @RequiredArgsConstructor
 public class HealthController {
+
+    private static final Logger log = LoggerFactory.getLogger(HealthController.class);
 
     private final JdbcTemplate jdbcTemplate;
     private final LlmManager llmManager;
@@ -59,10 +63,11 @@ public class HealthController {
                     "message", "Database connection verified."
             );
         } catch (Exception e) {
+            log.warn("Database health check failed: {}", e.getMessage());
             return Map.of(
                     "component", "PostgreSQL Database",
                     "status", "DEGRADED",
-                    "error", e.getMessage() != null ? e.getMessage() : "Database connection failed"
+                    "error", "Database connection check failed"
             );
         }
     }

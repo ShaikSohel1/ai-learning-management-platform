@@ -47,14 +47,17 @@
   /* Semantic Status Colors */
   --color-success: #16A34A;
   --color-success-bg: #F0FDF4;
+  --color-success-light: #F0FDF4;
   --color-success-border: #BBF7D0;
 
   --color-warning: #D97706;
   --color-warning-bg: #FFFBEB;
+  --color-warning-light: #FFFBEB;
   --color-warning-border: #FDE68A;
 
   --color-danger: #DC2626;
   --color-danger-bg: #FEF2F2;
+  --color-danger-light: #FEF2F2;
   --color-danger-border: #FECACA;
 
   --color-info: #0284C7;

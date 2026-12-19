@@ -22,6 +22,22 @@
   width: var(--sidebar-collapsed-width);
 }
 
+@media (max-width: 1024px) {
+  .app-sidebar:not(.collapsed) {
+    box-shadow: var(--shadow-xl);
+  }
+
+  .app-sidebar {
+    width: var(--sidebar-collapsed-width);
+  }
+
+  .app-sidebar .sidebar-section-title,
+  .app-sidebar .sidebar-logo > div:last-child,
+  .app-sidebar .sidebar-link > div {
+    display: none;
+  }
+}
+
 .sidebar-header {
   display: flex;
   align-items: center;

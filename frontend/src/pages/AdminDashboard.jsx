@@ -29,6 +29,8 @@ import ChartCard from "../components/common/ChartCard";
 import Card from "../components/common/Card";
 import Badge from "../components/common/Badge";
 import LoadingSkeleton from "../components/common/LoadingSkeleton";
+import ToastNotification from "../components/common/ToastNotification";
+import { extractApiError } from "../services/api";
 import adminService from "../services/adminService";
 import systemService from "../services/systemService";
 import "../styles/admin.css";
@@ -46,6 +48,7 @@ function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [health, setHealth] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [systemInfo, setSystemInfo] = useState({
     provider: "AI Provider",
     model: "Active Model",
@@ -61,6 +64,7 @@ function AdminDashboard() {
     async function loadAdminData() {
       try {
         setLoading(true);
+        setError("");
         const [statsData, usersData, healthData] = await Promise.all([
           adminService.getAdminStats(),
           adminService.getAllUsers(),
@@ -71,12 +75,18 @@ function AdminDashboard() {
         setHealth(healthData);
       } catch (err) {
         console.error("Failed to load admin dashboard data:", err);
+        setError(extractApiError(err, "Failed to load admin dashboard metrics. Admin access is required."));
       } finally {
         setLoading(false);
       }
     }
     loadAdminData();
   }, []);
+
+  const dbStatus = health?.components?.database?.status || "UNKNOWN";
+  const vectorStatus = health?.components?.vector_store?.status || "UNKNOWN";
+  const aiStatus = health?.components?.ai_engine?.status || "UNKNOWN";
+  const activeAgents = health?.components?.agent_orchestrator?.agents ?? 8;
 
   return (
     <AppLayout>
@@ -89,6 +99,8 @@ function AdminDashboard() {
           </p>
         </div>
 
+        {error && <ToastNotification message={error} type="error" onClose={() => setError("")} />}
+
         {loading ? (
           <LoadingSkeleton height="180px" count={3} />
         ) : (
@@ -97,28 +109,28 @@ function AdminDashboard() {
             <div className="admin-kpi-grid">
               <StatCard
                 title="PostgreSQL Database"
-                value="HEALTHY"
+                value={dbStatus}
                 icon={Database}
-                color="emerald"
+                color={dbStatus === "HEALTHY" ? "emerald" : "rose"}
                 description="Relational data store"
               />
               <StatCard
-                title="ChromaDB Vector Store"
-                value="HEALTHY"
+                title="Vector Store"
+                value={vectorStatus}
                 icon={Activity}
-                color="indigo"
+                color={vectorStatus === "HEALTHY" ? "indigo" : "rose"}
                 description={`${stats?.knowledge_chunks || 0} vector chunks`}
               />
               <StatCard
                 title={systemInfo.provider}
-                value="HEALTHY"
+                value={aiStatus}
                 icon={Cpu}
-                color="purple"
+                color={aiStatus === "HEALTHY" ? "purple" : "amber"}
                 description={`Model: ${systemService.formatModelName(systemInfo.model)}`}
               />
               <StatCard
                 title="Agent Orchestrator"
-                value="8 Active"
+                value={`${activeAgents} Active`}
                 icon={Wrench}
                 color="amber"
                 description="Specialized AI agents"

@@ -27,6 +27,17 @@ export function TopBar({ collapsed }) {
     systemService.getSystemInfo().then(setSystemInfo).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    const handleGlobalShortcut = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleGlobalShortcut);
+    return () => window.removeEventListener("keydown", handleGlobalShortcut);
+  }, []);
+
   const fetchNotifications = async () => {
     try {
       const data = await notificationService.getNotifications();
@@ -107,13 +118,18 @@ export function TopBar({ collapsed }) {
         </div>
 
         {/* Center Cmd+K Search Trigger */}
-        <div className="topbar-search" onClick={() => setCmdOpen(true)}>
+        <button
+          type="button"
+          className="topbar-search"
+          onClick={() => setCmdOpen(true)}
+          aria-label="Open command palette"
+        >
           <Search size={15} color="var(--text-muted)" />
-          <input type="text" placeholder="Search courses, skills, agent tools..." readOnly />
-          <div className="search-cmd-badge">
+          <span className="topbar-search-placeholder">Search courses, skills, agent tools...</span>
+          <span className="search-cmd-badge">
             <Command size={11} /> K
-          </div>
-        </div>
+          </span>
+        </button>
 
         {/* Right Actions */}
         <div className="topbar-right">
@@ -121,9 +137,11 @@ export function TopBar({ collapsed }) {
           {/* Notifications Bell */}
           <div style={{ position: "relative" }}>
             <button
+              type="button"
               className="topbar-action-btn"
               onClick={() => setShowDrawer(!showDrawer)}
               title="Notifications"
+              aria-label="Toggle notifications"
             >
               <Bell size={17} />
               {unreadCount > 0 && (
@@ -176,6 +194,8 @@ export function TopBar({ collapsed }) {
                 >
                   <span>🔔 Notifications ({unreadCount})</span>
                   <button
+                    type="button"
+                    aria-label="Close notifications"
                     onClick={() => setShowDrawer(false)}
                     style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)" }}
                   >
@@ -234,13 +254,15 @@ export function TopBar({ collapsed }) {
           </div>
 
           {/* User Profile Avatar */}
-          <div
+          <button
+            type="button"
             className="topbar-avatar"
             onClick={() => setProfileOpen(true)}
             title={user?.name || "User Profile Settings"}
+            aria-label="Open user profile"
           >
             {initials}
-          </div>
+          </button>
         </div>
       </header>
 

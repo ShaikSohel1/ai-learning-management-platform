@@ -19,6 +19,8 @@ import Button from "../components/common/Button";
 import Badge from "../components/common/Badge";
 import EmptyState from "../components/common/EmptyState";
 import LoadingSkeleton from "../components/common/LoadingSkeleton";
+import ToastNotification from "../components/common/ToastNotification";
+import { extractApiError } from "../services/api";
 import enrollmentService from "../services/enrollmentService";
 import "../styles/myLearning.css";
 
@@ -26,14 +28,24 @@ function MyLearning() {
   const [enrollments, setEnrollments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCert, setSelectedCert] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setSelectedCert(null);
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, []);
 
   const loadEnrollments = async () => {
     try {
       setLoading(true);
       const data = await enrollmentService.getMyEnrollments();
-      setEnrollments(data || []);
+      setEnrollments(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Failed to load enrollments:", err);
+      setToast({ type: "error", message: extractApiError(err, "Failed to load your enrollments.") });
     } finally {
       setLoading(false);
     }
@@ -48,12 +60,14 @@ function MyLearning() {
     try {
       if (nextProgress >= 100) {
         await enrollmentService.completeCourse(id);
+        setToast({ type: "success", message: "Congratulations! Course completed and certificate generated." });
       } else {
         await enrollmentService.updateProgress(id, nextProgress);
+        setToast({ type: "success", message: `Progress updated to ${nextProgress}%.` });
       }
       loadEnrollments();
     } catch (err) {
-      alert(err.response?.data?.detail || "Could not update course progress.");
+      setToast({ type: "error", message: extractApiError(err, "Could not update course progress.") });
     }
   };
 
@@ -62,7 +76,7 @@ function MyLearning() {
       const certData = await enrollmentService.getCertificate(enrollmentId);
       setSelectedCert(certData);
     } catch (err) {
-      alert(err.response?.data?.detail || "Could not fetch certificate.");
+      setToast({ type: "error", message: extractApiError(err, "Could not fetch certificate.") });
     }
   };
 
@@ -76,6 +90,12 @@ function MyLearning() {
             Track active module progress, view milestones, and inspect digital certificates.
           </p>
         </div>
+
+        <ToastNotification
+          message={toast?.message}
+          type={toast?.type}
+          onClose={() => setToast(null)}
+        />
 
         {loading ? (
           <LoadingSkeleton height="180px" count={3} />
@@ -146,9 +166,21 @@ function MyLearning() {
         {/* Certificate Modal */}
         {selectedCert && (
           <div className="modal-backdrop" onClick={() => setSelectedCert(null)}>
-            <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "600px" }}>
-              <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "8px" }}>
-                <button onClick={() => setSelectedCert(null)} style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }}>
+            <div
+              className="modal-content certificate-print-root"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="certificate-modal-title"
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: "600px" }}
+            >
+              <div className="no-print" style={{ display: "flex", justifyContent: "flex-end", marginBottom: "8px" }}>
+                <button
+                  type="button"
+                  aria-label="Close certificate modal"
+                  onClick={() => setSelectedCert(null)}
+                  style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }}
+                >
                   <X size={20} />
                 </button>
               </div>
@@ -160,7 +192,7 @@ function MyLearning() {
                 <Badge variant="glow" icon={Sparkles} style={{ marginBottom: "12px" }}>
                   Verified Enterprise Certificate
                 </Badge>
-                <h2 style={{ fontSize: "1.6rem", fontWeight: 800, color: "var(--text-primary)" }}>
+                <h2 id="certificate-modal-title" style={{ fontSize: "1.6rem", fontWeight: 800, color: "var(--text-primary)" }}>
                   Digital Certificate of Accomplishment
                 </h2>
                 <span style={{ fontSize: "0.82rem", color: "var(--text-muted)", fontWeight: 600, display: "block", marginTop: "4px" }}>

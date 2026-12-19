@@ -37,18 +37,10 @@ graph TD
 ### Token Generation & Verification
 - **Library**: `io.jsonwebtoken:jjwt-api:0.12.6`
 - **Algorithm**: `HS256` (HMAC with SHA-256 using 256-bit cryptographically secure keys).
+- **Fail-Fast Production Validation**: In `prod` profile, `JwtService` refuses to start if `JWT_SECRET` is blank, shorter than 32 bytes, or set to the public dev placeholder.
 - **Session Policy**: `SessionCreationPolicy.STATELESS` (zero server-side session state).
-- **Expiration**: Configurable via `jwt.expiration-minutes` (default 1440 minutes / 24 hours).
-- **Payload Schema**:
-  ```json
-  {
-    "sub": "1",
-    "email": "learner@enterprise.com",
-    "role": "User",
-    "iat": 1785310000,
-    "exp": 1785396400
-  }
-  ```
+- **Expiration**: Configurable via `jwt.expiration-minutes` / `ACCESS_TOKEN_EXPIRE_MINUTES` (default 1440 minutes / 24 hours).
+- **Authenticated Password Updates**: `POST /auth/update-password` requires an authenticated session and verifies the user's `current_password` before hashing and saving the new password.
 
 ### Password Hashing
 - **Algorithm**: `BCryptPasswordEncoder` configured via Spring Security `PasswordEncoder` bean.
@@ -56,15 +48,21 @@ graph TD
 
 ---
 
-## 🔐 2. Role-Based Access Control (RBAC)
+## 🔐 2. Role-Based Access Control (RBAC) & Perimeter Hardening
 
-The platform enforces method-level security enabled via `@EnableMethodSecurity`:
+The platform enforces method-level security enabled via `@EnableMethodSecurity` alongside HTTP filter defenses:
 
 | Role | Access Scope | Enforced By |
 | :--- | :--- | :--- |
-| `ROLE_USER` / `STUDENT` | Access enrolled courses, AI Assistant, personal learning paths, knowledge base chat. | `@AuthenticationPrincipal CustomUserDetails` |
-| `ROLE_INSTRUCTOR` | Create courses, manage lessons, publish curriculum modules. | `@PreAuthorize("hasRole('INSTRUCTOR') or hasRole('ADMIN')")` |
-| `ROLE_ADMIN` | Full system governance, audit log exports, user administration, system metrics. | `@PreAuthorize("hasRole('ADMIN')")` |
+| `ROLE_USER` | Access enrolled courses, AI Assistant, personal learning paths, knowledge base search/Q&A. | `@AuthenticationPrincipal CustomUserDetails` |
+| `ROLE_INSTRUCTOR` | Create/edit courses, upload/reindex/delete knowledge documents. | `@PreAuthorize("hasRole('INSTRUCTOR') or hasRole('ADMIN')")` |
+| `ROLE_ADMIN` | Full system governance, admin dashboard/health/users, course deletion, Actuator metrics/prometheus. | `@PreAuthorize("hasRole('ADMIN')")` |
+
+### Additional Perimeter Controls
+- **Rate Limiting (`RateLimitFilter`)**: Sliding-window per-IP throttling on authentication (`/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`) and AI/knowledge endpoints (`/ai/**`, `/agents/**`, `/knowledge/upload`, `/knowledge/ask`) returning `429 Too Many Requests` with `Retry-After`.
+- **Security Headers**: Spring Security (`Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) and Nginx/Vercel frontend headers.
+- **Export & Injection Hardening**: CSV formula neutralization (`ReportService`), iCalendar CRLF/property sanitization (`CalendarService`), SQL `LIKE` wildcard escaping (`CourseRepository`), and HTML-escaped reset emails (`EmailService`).
+- **Production Profile Restrictions**: Swagger/OpenAPI endpoints are disabled in `application-prod.yml`, and sensitive Actuator endpoints require `ADMIN`.
 
 ---
 

@@ -2,6 +2,7 @@ package com.sohel.ailms.ai.provider;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sohel.ailms.exception.ProviderUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,7 +37,7 @@ public class OpenRouterProvider implements AiProvider {
             .build();
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private String activeModel;
+    private volatile String activeModel;
 
     @Override
     public String getProviderName() {
@@ -62,7 +63,7 @@ public class OpenRouterProvider implements AiProvider {
 
     @Override
     public boolean isAvailable() {
-        return apiKey != null && !apiKey.isBlank();
+        return apiKey != null && !apiKey.isBlank() && !apiKey.contains("_your_") && !apiKey.startsWith("your_");
     }
 
     @Override
@@ -77,13 +78,7 @@ public class OpenRouterProvider implements AiProvider {
                 : getAvailableModels();
 
         if (!isAvailable()) {
-            log.warn("OpenRouter API key not configured. Generating mock response.");
-            return AiResponse.builder()
-                    .content("OpenRouter AI Provider response (Mock Mode)")
-                    .providerName(getProviderName())
-                    .modelName(candidateModels.isEmpty() ? "meta-llama/llama-3.3-70b-instruct:free" : candidateModels.get(0))
-                    .latencyMs(20.0)
-                    .build();
+            throw new ProviderUnavailableException("OpenRouter API key is not configured");
         }
 
         Exception lastException = null;

@@ -11,13 +11,15 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.DoubleAdder;
 
 @Service
 @RequiredArgsConstructor
 public class RagService {
 
     private static final Logger log = LoggerFactory.getLogger(RagService.class);
+    private static final int MAX_HISTORY_PER_USER = 50;
 
     private final DocumentLoader documentLoader;
     private final TextChunker textChunker;
@@ -28,7 +30,11 @@ public class RagService {
     private final ContextCompressor contextCompressor;
     private final LlmManager llmManager;
 
-    private final Map<Integer, List<SearchHistoryItemDto>> searchHistory = new ConcurrentHashMap<>();
+    private final Map<Integer, Deque<SearchHistoryItemDto>> searchHistory = new ConcurrentHashMap<>();
+    private final AtomicLong totalQueries = new AtomicLong(0);
+    private final AtomicLong totalRagHits = new AtomicLong(0);
+    private final DoubleAdder totalResponseTimeMs = new DoubleAdder();
+    private final DoubleAdder totalConfidenceScore = new DoubleAdder();
 
     public DocumentMetadataDto ingestDocument(String filename, byte[] contentBytes, String uploadedBy) {
         String docId = UUID.randomUUID().toString();
@@ -103,13 +109,15 @@ public class RagService {
             double threshold
     ) {
         long startTime = System.currentTimeMillis();
+        int safeTopK = Math.max(1, Math.min(topK, 20));
+        double safeThreshold = Math.max(0.0, Math.min(threshold, 1.0));
 
         // Step 1: Query processing & keyword extraction
         QueryProcessor.ProcessedQuery processed = queryProcessor.process(question);
         float[] queryEmbedding = embeddingService.getEmbedding(processed.getOptimizedQuery());
 
         // Step 2: Vector search
-        List<VectorSearchResult> searchResults = vectorStoreService.similaritySearch(queryEmbedding, topK * 3);
+        List<VectorSearchResult> searchResults = vectorStoreService.similaritySearch(queryEmbedding, safeTopK * 3);
 
         List<KnowledgeCitationDto> candidateCitations = new ArrayList<>();
         for (VectorSearchResult r : searchResults) {
@@ -122,11 +130,11 @@ public class RagService {
         }
 
         // Step 3: Hybrid reranking
-        List<Reranker.RankedChunk> rankedChunks = reranker.rerank(candidateCitations, processed.getKeywords(), topK);
+        List<Reranker.RankedChunk> rankedChunks = reranker.rerank(candidateCitations, processed.getKeywords(), safeTopK);
 
         List<KnowledgeCitationDto> finalCitations = new ArrayList<>();
         for (Reranker.RankedChunk rc : rankedChunks) {
-            if (rc.getFinalScore() >= threshold) {
+            if (rc.getFinalScore() >= safeThreshold) {
                 finalCitations.add(rc.getCitation());
             }
         }
@@ -180,6 +188,13 @@ public class RagService {
         String answer = llmManager.generateContent(userPrompt, systemInstruction, false);
         double responseTimeMs = System.currentTimeMillis() - startTime;
 
+        totalQueries.incrementAndGet();
+        if (ragUsed) {
+            totalRagHits.incrementAndGet();
+        }
+        totalResponseTimeMs.add(responseTimeMs);
+        totalConfidenceScore.add(confidenceScore);
+
         KnowledgeAskResponse response = KnowledgeAskResponse.builder()
                 .answer(answer)
                 .ragUsed(ragUsed)
@@ -199,10 +214,13 @@ public class RagService {
     }
 
     public KnowledgeSearchResponse hybridSearch(String query, int topK, double threshold, String filenameFilter) {
+        int safeTopK = Math.max(1, Math.min(topK, 20));
+        double safeThreshold = Math.max(0.0, Math.min(threshold, 1.0));
+
         QueryProcessor.ProcessedQuery processed = queryProcessor.process(query);
         float[] queryEmbedding = embeddingService.getEmbedding(processed.getOptimizedQuery());
 
-        List<VectorSearchResult> searchResults = vectorStoreService.similaritySearch(queryEmbedding, topK * 3);
+        List<VectorSearchResult> searchResults = vectorStoreService.similaritySearch(queryEmbedding, safeTopK * 3);
 
         List<KnowledgeCitationDto> candidateCitations = new ArrayList<>();
         for (VectorSearchResult r : searchResults) {
@@ -217,10 +235,10 @@ public class RagService {
                     .build());
         }
 
-        List<Reranker.RankedChunk> rankedChunks = reranker.rerank(candidateCitations, processed.getKeywords(), topK);
+        List<Reranker.RankedChunk> rankedChunks = reranker.rerank(candidateCitations, processed.getKeywords(), safeTopK);
         List<KnowledgeCitationDto> finalCitations = new ArrayList<>();
         for (Reranker.RankedChunk rc : rankedChunks) {
-            if (rc.getFinalScore() >= threshold) {
+            if (rc.getFinalScore() >= safeThreshold) {
                 finalCitations.add(rc.getCitation());
             }
         }
@@ -238,7 +256,13 @@ public class RagService {
     }
 
     public List<SearchHistoryItemDto> getUserSearchHistory(Integer userId) {
-        return searchHistory.getOrDefault(userId, List.of());
+        Deque<SearchHistoryItemDto> deque = searchHistory.get(userId);
+        if (deque == null) {
+            return List.of();
+        }
+        synchronized (deque) {
+            return new ArrayList<>(deque);
+        }
     }
 
     public void clearUserSearchHistory(Integer userId) {
@@ -252,19 +276,29 @@ public class RagService {
 
         long totalSizeChars = 0;
         for (Map<String, Object> m : vectorStoreService.listAllMetadatas()) {
-            totalSizeChars += 500; // estimated avg chunk chars
+            Object len = m.get("char_length");
+            totalSizeChars += len instanceof Number n ? n.longValue() : 500L;
         }
-        int avgChunkSize = totalChunks > 0 ? (int) (totalSizeChars / totalChunks) : 500;
+        int avgChunkSize = totalChunks > 0 ? (int) (totalSizeChars / totalChunks) : 0;
+
+        long queries = totalQueries.get();
+        double avgLatency = queries > 0 ? Math.round((totalResponseTimeMs.sum() / queries) * 10.0) / 10.0 : 0.0;
+        double avgConfidence = queries > 0 ? Math.round((totalConfidenceScore.sum() / queries) * 10.0) / 10.0 : 0.0;
+        double ragRate = queries > 0 ? Math.round((totalRagHits.get() * 1000.0) / queries) / 10.0 : 0.0;
+
+        String sizeDisplay = totalSizeChars < 1024 ? totalSizeChars + " B" :
+                totalSizeChars < 1024 * 1024 ? (Math.round(totalSizeChars / 102.4) / 10.0) + " KB" :
+                        (Math.round(totalSizeChars / (1024.0 * 102.4)) / 10.0) + " MB";
 
         return KnowledgeAnalyticsResponse.builder()
                 .totalDocuments(docs.size())
                 .totalChunks(totalChunks)
                 .avgChunkSizeChars(avgChunkSize)
                 .totalEmbeddings(totalEmbeddings)
-                .avgResponseTimeMs(120.0)
-                .avgConfidenceScore(89.5)
-                .ragUtilizationRate(92.0)
-                .knowledgeBaseSizeBytes(totalChunks * 2 + " KB")
+                .avgResponseTimeMs(avgLatency)
+                .avgConfidenceScore(avgConfidence)
+                .ragUtilizationRate(ragRate)
+                .knowledgeBaseSizeBytes(sizeDisplay)
                 .build();
     }
 
@@ -274,7 +308,7 @@ public class RagService {
     }
 
     private void recordSearchHistory(Integer userId, String question, double responseTimeMs, List<String> docs, double confidence, boolean ragUsed) {
-        List<SearchHistoryItemDto> list = searchHistory.computeIfAbsent(userId, k -> new CopyOnWriteArrayList<>());
+        Deque<SearchHistoryItemDto> deque = searchHistory.computeIfAbsent(userId, k -> new ArrayDeque<>());
         SearchHistoryItemDto item = SearchHistoryItemDto.builder()
                 .entryId(UUID.randomUUID().toString())
                 .userId(userId)
@@ -286,9 +320,11 @@ public class RagService {
                 .ragUsed(ragUsed)
                 .build();
 
-        list.add(0, item);
-        if (list.size() > 50) {
-            list.remove(list.size() - 1);
+        synchronized (deque) {
+            deque.addFirst(item);
+            while (deque.size() > MAX_HISTORY_PER_USER) {
+                deque.removeLast();
+            }
         }
     }
 }

@@ -8,10 +8,14 @@ import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
@@ -23,23 +27,56 @@ import java.util.function.Function;
 public class JwtService {
 
     private static final Logger log = LoggerFactory.getLogger(JwtService.class);
+    private static final String KNOWN_DEV_PLACEHOLDER =
+            "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970";
 
-    @Value("${jwt.secret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}")
+    @Value("${jwt.secret:}")
     private String secretKey;
 
     @Value("${jwt.expiration-minutes:1440}")
     private long expirationMinutes;
 
+    private final Environment environment;
     private SecretKey signingKey;
+
+    public JwtService(Environment environment) {
+        this.environment = environment;
+    }
 
     @PostConstruct
     public void init() {
-        byte[] keyBytes = secretKey.getBytes(StandardCharsets.UTF_8);
+        boolean isProd = environment != null && environment.acceptsProfiles(Profiles.of("prod"));
+        String effectiveSecret = secretKey == null ? "" : secretKey.trim();
+
+        if (effectiveSecret.isEmpty()) {
+            if (isProd) {
+                throw new IllegalStateException("JWT_SECRET must be configured in production profile and must not be empty.");
+            }
+            log.warn("jwt.secret is not set; using ephemeral dev-only fallback secret. Do NOT use in production.");
+            effectiveSecret = KNOWN_DEV_PLACEHOLDER;
+        }
+
+        byte[] keyBytes = effectiveSecret.getBytes(StandardCharsets.UTF_8);
+
+        if (isProd) {
+            if (KNOWN_DEV_PLACEHOLDER.equals(effectiveSecret)) {
+                throw new IllegalStateException("JWT_SECRET must not use the public placeholder value in production.");
+            }
+            if (keyBytes.length < 32) {
+                throw new IllegalStateException("JWT_SECRET must be at least 32 bytes (256 bits) in production.");
+            }
+            this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+            return;
+        }
+
         if (keyBytes.length < 32) {
-            // Pad or hash to ensure at least 256 bits (32 bytes) for HMAC-SHA256
-            byte[] padded = new byte[32];
-            System.arraycopy(keyBytes, 0, padded, 0, Math.min(keyBytes.length, 32));
-            this.signingKey = Keys.hmacShaKeyFor(padded);
+            log.warn("jwt.secret is shorter than 32 bytes in non-prod environment; deriving 256-bit key via SHA-256.");
+            try {
+                byte[] hashed = MessageDigest.getInstance("SHA-256").digest(keyBytes);
+                this.signingKey = Keys.hmacShaKeyFor(hashed);
+            } catch (NoSuchAlgorithmException e) {
+                throw new IllegalStateException("SHA-256 unavailable for JWT key derivation", e);
+            }
         } else {
             this.signingKey = Keys.hmacShaKeyFor(keyBytes);
         }

@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -28,6 +29,9 @@ public class EmailService {
     @Value("${cors.allowed-origins:http://localhost:5173}")
     private String frontendOrigins;
 
+    @Value("${app.frontend-url:}")
+    private String configuredFrontendUrl;
+
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
@@ -35,8 +39,12 @@ public class EmailService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public boolean sendPasswordResetEmail(String toEmail, String userName, String resetToken) {
-        String frontendUrl = frontendOrigins.split(",")[0].trim().replaceAll("/$", "");
+        String frontendUrl = (configuredFrontendUrl != null && !configuredFrontendUrl.isBlank())
+                ? configuredFrontendUrl.trim().replaceAll("/$", "")
+                : frontendOrigins.split(",")[0].trim().replaceAll("/$", "");
         String resetLink = frontendUrl + "/reset-password?token=" + resetToken;
+        String safeName = HtmlUtils.htmlEscape(userName != null && !userName.isBlank() ? userName : "Learner");
+        String safeLink = HtmlUtils.htmlEscape(resetLink);
 
         String htmlContent = """
             <!DOCTYPE html>
@@ -72,10 +80,10 @@ public class EmailService {
               </div>
             </body>
             </html>
-            """.formatted(userName != null ? userName : "Learner", resetLink, resetLink);
+            """.formatted(safeName, safeLink, safeLink);
 
         if (resendApiKey == null || resendApiKey.isBlank()) {
-            log.warn("[Resend Email Service] RESEND_API_KEY is not set. Reset Link: {}", resetLink);
+            log.warn("[Resend Email Service] RESEND_API_KEY is not configured; skipping password reset email dispatch.");
             return false;
         }
 
@@ -93,6 +101,7 @@ public class EmailService {
                     .uri(URI.create("https://api.resend.com/emails"))
                     .header("Authorization", "Bearer " + resendApiKey)
                     .header("Content-Type", "application/json")
+                    .timeout(Duration.ofSeconds(15))
                     .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
                     .build();
 

@@ -20,25 +20,34 @@ import Button from "../components/common/Button";
 import Badge from "../components/common/Badge";
 import EmptyState from "../components/common/EmptyState";
 import LoadingSkeleton from "../components/common/LoadingSkeleton";
+import ToastNotification from "../components/common/ToastNotification";
 import useAuth from "../hooks/useAuth";
+import { extractApiError } from "../services/api";
 import courseService from "../services/courseService";
 import enrollmentService from "../services/enrollmentService";
 import "../styles/courses.css";
 
 function Courses() {
   const { user } = useAuth();
-  const isAdmin = user?.role?.toLowerCase() === "admin";
+  const roleLower = user?.role?.toLowerCase() || "";
+  const isAdmin = roleLower === "admin";
+  const canManageCourses = roleLower === "admin" || roleLower === "instructor";
 
   const [courses, setCourses] = useState([]);
   const [userEnrollments, setUserEnrollments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [category, setCategory] = useState("");
   const [difficulty, setDifficulty] = useState("");
+  const [toast, setToast] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(null);
 
   // Modal State
   const [showModal, setShowModal] = useState(false);
   const [editCourse, setEditCourse] = useState(null);
+  const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -47,17 +56,38 @@ function Courses() {
     difficulty: "Beginner",
   });
 
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    const handleEsc = (e) => {
+      if (e.key === "Escape") {
+        setShowModal(false);
+        setConfirmDelete(null);
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, []);
+
   const loadData = async () => {
     try {
       setLoading(true);
+      setLoadError("");
       const [coursesData, enrollmentsData] = await Promise.all([
-        courseService.getCourses({ search, category, difficulty, limit: 50 }),
+        courseService.getCourses({ search: debouncedSearch, category, difficulty, limit: 50 }),
         enrollmentService.getMyEnrollments(),
       ]);
-      setCourses(coursesData.courses || []);
-      setUserEnrollments(enrollmentsData || []);
+      const normalizedCourses = Array.isArray(coursesData)
+        ? coursesData
+        : coursesData?.courses || [];
+      setCourses(normalizedCourses);
+      setUserEnrollments(Array.isArray(enrollmentsData) ? enrollmentsData : []);
     } catch (err) {
       console.error("Error loading courses:", err);
+      setLoadError(extractApiError(err, "Failed to load courses."));
     } finally {
       setLoading(false);
     }
@@ -65,7 +95,7 @@ function Courses() {
 
   useEffect(() => {
     loadData();
-  }, [search, category, difficulty]);
+  }, [debouncedSearch, category, difficulty]);
 
   // Handlers
   const handleOpenAddModal = () => {
@@ -77,47 +107,60 @@ function Courses() {
   const handleOpenEditModal = (course) => {
     setEditCourse(course);
     setFormData({
-      title: course.title,
-      description: course.description,
-      category: course.category,
-      duration: course.duration,
-      difficulty: course.difficulty,
+      title: course.title || "",
+      description: course.description || "",
+      category: course.category || "",
+      duration: course.duration ?? "",
+      difficulty: course.difficulty || "Beginner",
     });
     setShowModal(true);
   };
 
   const handleSaveCourse = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
+      const payload = {
+        ...formData,
+        duration: Number(formData.duration) || 1,
+        difficulty: formData.difficulty || "Beginner",
+      };
       if (editCourse) {
-        await courseService.updateCourse(editCourse.id, formData);
+        await courseService.updateCourse(editCourse.id, payload);
+        setToast({ type: "success", message: `Course "${payload.title}" updated successfully.` });
       } else {
-        await courseService.createCourse(formData);
+        await courseService.createCourse(payload);
+        setToast({ type: "success", message: `Course "${payload.title}" created successfully.` });
       }
       setShowModal(false);
       loadData();
     } catch (err) {
-      alert(err.response?.data?.detail || "Failed to save course.");
+      setToast({ type: "error", message: extractApiError(err, "Failed to save course.") });
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDeleteCourse = async (courseId, title) => {
-    if (!window.confirm(`Delete course "${title}"?`)) return;
+  const handleDeleteCourse = async () => {
+    if (!confirmDelete) return;
     try {
-      await courseService.deleteCourse(courseId);
+      await courseService.deleteCourse(confirmDelete.id);
+      setToast({ type: "success", message: `Course "${confirmDelete.title}" deleted.` });
+      setConfirmDelete(null);
       loadData();
     } catch (err) {
-      alert(err.response?.data?.detail || "Failed to delete course.");
+      setToast({ type: "error", message: extractApiError(err, "Failed to delete course.") });
+      setConfirmDelete(null);
     }
   };
 
   const handleEnroll = async (courseId) => {
     try {
       await enrollmentService.enrollInCourse(courseId);
-      alert("Enrolled successfully!");
+      setToast({ type: "success", message: "Enrolled successfully! Check My Learning to track progress." });
       loadData();
     } catch (err) {
-      alert(err.response?.data?.detail || "Could not complete enrollment.");
+      setToast({ type: "error", message: extractApiError(err, "Could not complete enrollment.") });
     }
   };
 
@@ -137,12 +180,26 @@ function Courses() {
             </p>
           </div>
 
-          {isAdmin && (
+          {canManageCourses && (
             <Button icon={Plus} variant="glow" onClick={handleOpenAddModal}>
               Create New Course
             </Button>
           )}
         </div>
+
+        <ToastNotification
+          message={toast?.message}
+          type={toast?.type}
+          onClose={() => setToast(null)}
+        />
+
+        {loadError && (
+          <ToastNotification
+            message={loadError}
+            type="error"
+            onClose={() => setLoadError("")}
+          />
+        )}
 
         {/* Filter Toolbar */}
         <Card style={{ marginBottom: "24px" }}>
@@ -227,14 +284,16 @@ function Courses() {
                       </Button>
                     )}
 
-                    {isAdmin && (
+                    {canManageCourses && (
                       <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>
                         <Button variant="outline" size="sm" icon={Edit2} onClick={() => handleOpenEditModal(course)} style={{ flex: 1 }}>
                           Edit
                         </Button>
-                        <Button variant="danger" size="sm" icon={Trash2} onClick={() => handleDeleteCourse(course.id, course.title)} style={{ flex: 1 }}>
-                          Delete
-                        </Button>
+                        {isAdmin && (
+                          <Button variant="danger" size="sm" icon={Trash2} onClick={() => setConfirmDelete({ id: course.id, title: course.title })} style={{ flex: 1 }}>
+                            Delete
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -247,12 +306,20 @@ function Courses() {
         {/* Modal: Create / Edit Course */}
         {showModal && (
           <div className="modal-backdrop" onClick={() => setShowModal(false)}>
-            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div
+              className="modal-content"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="course-modal-title"
+              onClick={(e) => e.stopPropagation()}
+            >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-                <h3 style={{ fontSize: "1.2rem", fontWeight: 800 }}>
+                <h3 id="course-modal-title" style={{ fontSize: "1.2rem", fontWeight: 800 }}>
                   {editCourse ? "Edit Course" : "Create New Course"}
                 </h3>
                 <button
+                  type="button"
+                  aria-label="Close modal"
                   onClick={() => setShowModal(false)}
                   style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }}
                 >
@@ -283,8 +350,8 @@ function Courses() {
                   />
                 </div>
 
-                <div style={{ display: "flex", gap: "12px", marginBottom: "18px" }}>
-                  <div style={{ flex: 1 }}>
+                <div style={{ display: "flex", gap: "12px", marginBottom: "14px", flexWrap: "wrap" }}>
+                  <div style={{ flex: 1, minWidth: "140px" }}>
                     <label style={{ fontSize: "0.85rem", fontWeight: 600 }}>Category</label>
                     <input
                       type="text"
@@ -295,10 +362,11 @@ function Courses() {
                     />
                   </div>
 
-                  <div style={{ flex: 1 }}>
+                  <div style={{ flex: 1, minWidth: "120px" }}>
                     <label style={{ fontSize: "0.85rem", fontWeight: 600 }}>Duration (hrs)</label>
                     <input
                       type="number"
+                      min={1}
                       className="form-control"
                       value={formData.duration}
                       onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
@@ -307,13 +375,56 @@ function Courses() {
                   </div>
                 </div>
 
+                <div style={{ marginBottom: "18px" }}>
+                  <label style={{ fontSize: "0.85rem", fontWeight: 600 }}>Difficulty</label>
+                  <select
+                    className="form-control"
+                    value={formData.difficulty}
+                    onChange={(e) => setFormData({ ...formData, difficulty: e.target.value })}
+                    required
+                  >
+                    <option value="Beginner">Beginner</option>
+                    <option value="Intermediate">Intermediate</option>
+                    <option value="Advanced">Advanced</option>
+                  </select>
+                </div>
+
                 <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
-                  <Button variant="outline" onClick={() => setShowModal(false)}>
+                  <Button type="button" variant="outline" onClick={() => setShowModal(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" variant="glow">Save Course</Button>
+                  <Button type="submit" variant="glow" loading={saving}>Save Course</Button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* Confirm Delete Modal */}
+        {confirmDelete && (
+          <div className="modal-backdrop" onClick={() => setConfirmDelete(null)}>
+            <div
+              className="modal-content"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="delete-course-title"
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: "420px" }}
+            >
+              <h3 id="delete-course-title" style={{ fontSize: "1.1rem", fontWeight: 800, marginBottom: "10px" }}>
+                Delete Course?
+              </h3>
+              <p style={{ color: "var(--text-secondary)", fontSize: "0.92rem", marginBottom: "20px", lineHeight: 1.5 }}>
+                Are you sure you want to delete <strong>{confirmDelete.title}</strong>? This action cannot be undone.
+              </p>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+                <Button type="button" variant="outline" onClick={() => setConfirmDelete(null)}>
+                  Cancel
+                </Button>
+                <Button type="button" variant="danger" onClick={handleDeleteCourse}>
+                  Delete Course
+                </Button>
+              </div>
             </div>
           </div>
         )}

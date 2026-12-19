@@ -1,19 +1,17 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:15-alpine
     container_name: ai_lms_postgres
     environment:
-      POSTGRES_USER: shaiksohel
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: ai_learning_db
+      POSTGRES_USER: ${POSTGRES_USER:-shaiksohel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_learning_db}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U shaiksohel -d ai_learning_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shaiksohel} -d ${POSTGRES_DB:-ai_learning_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -27,33 +25,41 @@ services:
       - "8000:8000"
     environment:
       SERVER_PORT: 8000
-      SPRING_PROFILES_ACTIVE: prod
-      DATABASE_URL: jdbc:postgresql://postgres:5432/ai_learning_db
-      DATABASE_USERNAME: shaiksohel
-      DATABASE_PASSWORD: password
-      JWT_SECRET: ${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
-      JWT_EXPIRATION: 86400000
-      PRIMARY_PROVIDER: groq
-      GROQ_API_KEY: ${GROQ_API_KEY:-your_groq_api_key_here}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-your_gemini_api_key_here}
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-your_openrouter_api_key_here}
-      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:80,http://frontend:80
-    volumes:
-      - uploads_data:/app/uploads
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ai_learning_db}
+      DATABASE_USERNAME: ${POSTGRES_USER:-shaiksohel}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      JWT_SECRET: ${JWT_SECRET:-replace-this-with-a-strong-256-bit-random-secret-key-in-prod}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-1440}
+      PRIMARY_PROVIDER: ${PRIMARY_PROVIDER:-groq}
+      FALLBACK_PROVIDERS: ${FALLBACK_PROVIDERS:-gemini,openrouter}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:80,http://frontend:80}
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8000/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
     container_name: ai_lms_frontend
     ports:
       - "5173:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   postgres_data:
-  uploads_data:

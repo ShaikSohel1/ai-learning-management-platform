@@ -126,11 +126,15 @@ public class AiService {
             String careerGoal,
             List<String> currentSkills
     ) {
-        List<Map<String, String>> history = conversationStore.computeIfAbsent(userId, k -> new ArrayList<>());
+        List<Map<String, String>> history = conversationStore.computeIfAbsent(
+                userId, k -> Collections.synchronizedList(new ArrayList<>())
+        );
 
         StringBuilder historyContext = new StringBuilder();
-        for (Map<String, String> entry : history) {
-            historyContext.append(entry.get("role").toUpperCase()).append(": ").append(entry.get("content")).append("\n");
+        synchronized (history) {
+            for (Map<String, String> entry : history) {
+                historyContext.append(entry.get("role").toUpperCase()).append(": ").append(entry.get("content")).append("\n");
+            }
         }
 
         String systemInstruction = """
@@ -156,18 +160,20 @@ public class AiService {
 
         String reply = llmManager.generateContent(userPrompt, systemInstruction, false);
 
-        // Store messages in memory
-        history.add(Map.of("role", "user", "content", message));
-        history.add(Map.of("role", "assistant", "content", reply));
+        int historyLength;
+        synchronized (history) {
+            history.add(Map.of("role", "user", "content", message));
+            history.add(Map.of("role", "assistant", "content", reply));
 
-        // Keep last 20 messages max
-        if (history.size() > 20) {
-            conversationStore.put(userId, new ArrayList<>(history.subList(history.size() - 20, history.size())));
+            while (history.size() > 20) {
+                history.remove(0);
+            }
+            historyLength = history.size();
         }
 
         return AIChatResponse.builder()
                 .response(reply)
-                .historyLength(history.size())
+                .historyLength(historyLength)
                 .build();
     }
 

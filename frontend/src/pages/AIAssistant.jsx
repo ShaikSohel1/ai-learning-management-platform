@@ -25,6 +25,7 @@ import Button from "../components/common/Button";
 import Badge from "../components/common/Badge";
 import MarkdownRenderer from "../components/common/MarkdownRenderer";
 import AgentReasoningNode from "../components/common/AgentReasoningNode";
+import { extractApiError } from "../services/api";
 import agentService from "../services/agentService";
 import enrollmentService from "../services/enrollmentService";
 import systemService from "../services/systemService";
@@ -87,7 +88,7 @@ function AIAssistant() {
     } catch (err) {
       console.error("Agent execution error:", err);
       setAgentError(
-        err.response?.data?.detail || "Failed to execute agentic workflow."
+        extractApiError(err, "Failed to execute agentic workflow.")
       );
     } finally {
       setLoadingAgent(false);
@@ -115,15 +116,32 @@ function AIAssistant() {
 
       const aiMsg = {
         sender: "ai",
-        text: res.final_summary,
+        text: res?.final_summary || "Workflow completed without a summary response.",
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
       setChatMessages((prev) => [...prev, aiMsg]);
     } catch (err) {
       console.error("Chat error:", err);
+      const errMsg = {
+        sender: "ai",
+        text: `⚠️ ${extractApiError(err, "Unable to reach the AI Assistant right now. Please try again.")}`,
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      };
+      setChatMessages((prev) => [...prev, errMsg]);
     } finally {
       setLoadingChat(false);
     }
+  };
+
+  const triggerBlobDownload = (blobData, filename) => {
+    const url = URL.createObjectURL(blobData);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
   };
 
   const handleExecuteRecommendedAction = async (action) => {
@@ -133,20 +151,30 @@ function AIAssistant() {
       await enrollmentService.enrollInCourse(action.course_id);
       setActionSuccess(`Successfully enrolled in "${action.course_title}"! Check your 'My Learning' tab.`);
     } catch (err) {
-      alert(err.response?.data?.detail || "Could not complete course enrollment.");
+      setAgentError(extractApiError(err, "Could not complete course enrollment."));
     }
   };
 
-  const handleExportCalendar = () => {
-    const token = localStorage.getItem("token");
-    window.open(`http://127.0.0.1:8000/agents/calendar/export-ics?course_title=Backend%20Architecture&token=${token}`, "_blank");
-    setActionSuccess("Downloading iCalendar (.ics) study schedule!");
+  const handleExportCalendar = async () => {
+    try {
+      setAgentError("");
+      const blob = await agentService.exportIcsCalendar(goalQuery.trim() || "Backend Architecture");
+      triggerBlobDownload(blob, "study_schedule.ics");
+      setActionSuccess("Downloaded iCalendar (.ics) study schedule!");
+    } catch (err) {
+      setAgentError(extractApiError(err, "Failed to download study schedule."));
+    }
   };
 
-  const handleExportProgressReport = () => {
-    const token = localStorage.getItem("token");
-    window.open(`http://127.0.0.1:8000/agents/reports/progress-csv?token=${token}`, "_blank");
-    setActionSuccess("Downloading Learning Progress CSV Report!");
+  const handleExportProgressReport = async () => {
+    try {
+      setAgentError("");
+      const blob = await agentService.exportProgressCsv();
+      triggerBlobDownload(blob, "learning_progress_report.csv");
+      setActionSuccess("Downloaded Learning Progress CSV Report!");
+    } catch (err) {
+      setAgentError(extractApiError(err, "Failed to download progress report."));
+    }
   };
 
   return (

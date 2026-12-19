@@ -10,7 +10,10 @@ import com.sohel.ailms.service.RagService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,9 +25,12 @@ import java.util.Map;
 
 @RestController
 @RequestMapping({"/admin", "/api/admin"})
+@PreAuthorize("hasRole('ADMIN')")
 @Tag(name = "Admin Dashboard", description = "Enterprise admin analytics, system statistics, and user management")
 @RequiredArgsConstructor
 public class AdminController {
+
+    private static final Logger log = LoggerFactory.getLogger(AdminController.class);
 
     private final UserRepository userRepository;
     private final CourseRepository courseRepository;
@@ -34,6 +40,7 @@ public class AdminController {
     private final RagService ragService;
     private final LlmManager llmManager;
     private final AgentManager agentManager;
+    private final JdbcTemplate jdbcTemplate;
 
     @GetMapping("/stats")
     @Operation(summary = "Get global enterprise system statistics")
@@ -81,23 +88,40 @@ public class AdminController {
     public Map<String, Object> getAdminSystemHealth() {
         Map<String, Object> components = new HashMap<>();
 
-        components.put("database", Map.of("status", "HEALTHY", "name", "PostgreSQL DB"));
+        boolean dbHealthy = true;
+        try {
+            jdbcTemplate.queryForObject("SELECT 1", Integer.class);
+        } catch (Exception e) {
+            dbHealthy = false;
+            log.warn("Admin health check detected database degradation: {}", e.getMessage());
+        }
+        components.put("database", Map.of(
+                "status", dbHealthy ? "HEALTHY" : "DEGRADED",
+                "name", "PostgreSQL DB"
+        ));
+
         components.put("vector_store", Map.of(
                 "status", "HEALTHY",
                 "name", "InMemory / Cosine Similarity Vector Store",
                 "chunks", ragService.getStatistics().getTotalChunks()
         ));
+
+        Map<String, Object> llmHealth = llmManager.getHealthStatus();
+        boolean aiHealthy = "Operational".equalsIgnoreCase(String.valueOf(llmHealth.get("failover_status")));
         components.put("ai_engine", Map.of(
-                "status", "HEALTHY",
+                "status", aiHealthy ? "HEALTHY" : "DEGRADED",
                 "name", llmManager.getProviderName() + " (" + llmManager.getActiveModel() + ")"
         ));
+
+        int agentCount = agentManager.getAllAgents().size();
         components.put("agent_orchestrator", Map.of(
-                "status", "HEALTHY",
-                "agents", agentManager.getAllAgents().size()
+                "status", agentCount > 0 ? "HEALTHY" : "DEGRADED",
+                "agents", agentCount
         ));
 
+        String overall = (dbHealthy && aiHealthy) ? "HEALTHY" : "DEGRADED";
         return Map.of(
-                "overall", "HEALTHY",
+                "overall", overall,
                 "components", components
         );
     }

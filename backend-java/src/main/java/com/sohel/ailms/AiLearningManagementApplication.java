@@ -6,6 +6,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 
 @SpringBootApplication
 public class AiLearningManagementApplication implements CommandLineRunner {
@@ -27,15 +28,17 @@ public class AiLearningManagementApplication implements CommandLineRunner {
         String port = env.getProperty("server.port", "8000");
         String primaryProvider = env.getProperty("ai.primary-provider", "groq");
         String fallbackProviders = env.getProperty("ai.fallback-providers", "gemini,openrouter");
+        boolean isProd = env.acceptsProfiles(Profiles.of("prod"));
 
-        System.out.println("==================================================");
-        System.out.println(" 🚀 MULTI-PROVIDER AI PLATFORM (SPRING BOOT 3)    ");
-        System.out.println("==================================================");
-        System.out.println(" • SERVER PORT       : " + port);
-        System.out.println(" • PRIMARY PROVIDER  : " + primaryProvider.toUpperCase());
-        System.out.println(" • FALLBACK PROVIDERS: " + fallbackProviders.toUpperCase());
-        System.out.println(" • SWAGGER UI        : http://localhost:" + port + "/swagger-ui.html");
-        System.out.println(" • ACTUATOR HEALTH   : http://localhost:" + port + "/actuator/health");
-        System.out.println("==================================================");
+        log.info("AI Learning Management Platform started | port={} | profile={} | primaryProvider={} | fallbacks={}",
+                port,
+                String.join(",", env.getActiveProfiles()),
+                primaryProvider.toUpperCase(),
+                fallbackProviders.toUpperCase());
+
+        if (!isProd) {
+            log.info("Local Swagger UI: http://localhost:{}/swagger-ui.html", port);
+            log.info("Local Actuator Health: http://localhost:{}/actuator/health", port);
+        }
     }
 }

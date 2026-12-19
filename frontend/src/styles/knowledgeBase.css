@@ -108,12 +108,13 @@
 .large-search-bar {
   display: flex;
   align-items: center;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
   background: var(--bg-surface-elevated);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-full);
-  padding: 12px 24px;
-  height: 64px;
+  border-radius: var(--radius-lg);
+  padding: 10px 18px;
+  min-height: 60px;
   transition: all var(--duration-fast) var(--ease-spring);
 }
 

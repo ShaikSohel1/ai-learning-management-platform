@@ -1,46 +1,64 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Command, BookOpen, Sparkles, Database, LayoutDashboard, Settings, GraduationCap, X, ArrowRight } from "lucide-react";
+import { Search, BookOpen, Sparkles, Database, LayoutDashboard, Settings, GraduationCap, X, ArrowRight } from "lucide-react";
+import useAuth from "../hooks/useAuth";
 
 export function CommandPalette({ isOpen, onClose }) {
   const [query, setQuery] = useState("");
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role?.toLowerCase() === "admin";
+
+  const actions = useMemo(() => [
+    { title: "Dashboard Overview", subtitle: "View metrics, streak, and charts", path: "/dashboard", icon: LayoutDashboard, category: "Navigation" },
+    { title: "AI Learning Assistant", subtitle: "Ask multi-agent AI platform", path: "/ai", icon: Sparkles, category: "AI Tools" },
+    { title: "Course Catalog", subtitle: "Browse enterprise courses & labs", path: "/courses", icon: BookOpen, category: "Learning" },
+    { title: "My Learning Workspace", subtitle: "Track progress & certificates", path: "/my-learning", icon: GraduationCap, category: "Learning" },
+    { title: "Knowledge Base (RAG)", subtitle: "Ingest & search vector store", path: "/knowledge", icon: Database, category: "AI Tools" },
+    ...(isAdmin
+      ? [{ title: "Enterprise Admin Panel", subtitle: "Monitor health, API metrics & users", path: "/admin", icon: Settings, category: "Admin" }]
+      : []),
+  ], [isAdmin]);
+
+  const filtered = useMemo(
+    () =>
+      actions.filter(
+        (a) =>
+          a.title.toLowerCase().includes(query.toLowerCase()) ||
+          a.subtitle.toLowerCase().includes(query.toLowerCase()) ||
+          a.category.toLowerCase().includes(query.toLowerCase())
+      ),
+    [actions, query]
+  );
 
   useEffect(() => {
+    setSelectedIndex(0);
+  }, [query, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
     const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (e.key === "Escape") {
+        onClose();
+      } else if (e.key === "ArrowDown") {
         e.preventDefault();
-        if (isOpen) {
-          onClose();
-        } else {
-          // Open handled by parent or custom event
-        }
-      }
-      if (e.key === "Escape" && isOpen) {
+        setSelectedIndex((prev) => (filtered.length > 0 ? (prev + 1) % filtered.length : 0));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setSelectedIndex((prev) => (filtered.length > 0 ? (prev - 1 + filtered.length) % filtered.length : 0));
+      } else if (e.key === "Enter" && filtered[selectedIndex]) {
+        e.preventDefault();
+        navigate(filtered[selectedIndex].path);
         onClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, filtered, selectedIndex, navigate]);
 
   if (!isOpen) return null;
-
-  const actions = [
-    { title: "Dashboard Overview", subtitle: "View metrics, streak, and charts", path: "/dashboard", icon: LayoutDashboard, category: "Navigation" },
-    { title: "AI Learning Assistant", subtitle: "Ask Gemini multi-agent platform", path: "/ai", icon: Sparkles, category: "AI Tools" },
-    { title: "Course Catalog", subtitle: "Browse enterprise courses & labs", path: "/courses", icon: BookOpen, category: "Learning" },
-    { title: "My Learning Workspace", subtitle: "Track progress & certificates", path: "/my-learning", icon: GraduationCap, category: "Learning" },
-    { title: "Knowledge Base (RAG)", subtitle: "Ingest & search ChromaDB vector store", path: "/knowledge", icon: Database, category: "AI Tools" },
-    { title: "Enterprise Admin Panel", subtitle: "Monitor health, API metrics & users", path: "/admin", icon: Settings, category: "Admin" },
-  ];
-
-  const filtered = actions.filter(
-    (a) =>
-      a.title.toLowerCase().includes(query.toLowerCase()) ||
-      a.subtitle.toLowerCase().includes(query.toLowerCase()) ||
-      a.category.toLowerCase().includes(query.toLowerCase())
-  );
 
   const handleSelect = (path) => {
     navigate(path);
@@ -51,6 +69,9 @@ export function CommandPalette({ isOpen, onClose }) {
     <div className="modal-backdrop" onClick={onClose}>
       <div
         className="modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
         onClick={(e) => e.stopPropagation()}
         style={{
           maxWidth: "600px",
@@ -61,7 +82,6 @@ export function CommandPalette({ isOpen, onClose }) {
           border: "1px solid var(--border-color-active)",
         }}
       >
-        {/* Search Input Bar */}
         <div
           style={{
             display: "flex",
@@ -90,6 +110,8 @@ export function CommandPalette({ isOpen, onClose }) {
             }}
           />
           <button
+            type="button"
+            aria-label="Close command palette"
             onClick={onClose}
             style={{
               background: "transparent",
@@ -102,7 +124,6 @@ export function CommandPalette({ isOpen, onClose }) {
           </button>
         </div>
 
-        {/* Results Stream */}
         <div style={{ maxHeight: "360px", overflowY: "auto", padding: "12px 16px" }}>
           {filtered.length === 0 ? (
             <div style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)", fontSize: "0.9rem" }}>
@@ -111,22 +132,27 @@ export function CommandPalette({ isOpen, onClose }) {
           ) : (
             filtered.map((item, idx) => {
               const Icon = item.icon;
+              const isSelected = idx === selectedIndex;
               return (
-                <div
-                  key={idx}
+                <button
+                  key={item.path}
+                  type="button"
                   onClick={() => handleSelect(item.path)}
+                  onMouseEnter={() => setSelectedIndex(idx)}
                   style={{
+                    width: "100%",
+                    border: "none",
+                    textAlign: "left",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
                     padding: "12px 14px",
                     borderRadius: "var(--radius-md)",
                     cursor: "pointer",
+                    background: isSelected ? "var(--bg-surface-hover)" : "transparent",
                     transition: "background 0.15s ease",
                     marginBottom: "4px",
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-surface-hover)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                     <div
@@ -157,25 +183,24 @@ export function CommandPalette({ isOpen, onClose }) {
                     </span>
                     <ArrowRight size={14} color="var(--text-muted)" />
                   </div>
-                </div>
+                </button>
               );
             })
           )}
         </div>
 
-        {/* Footer Bar */}
         <div
           style={{
             padding: "10px 20px",
             borderTop: "1px solid var(--border-color)",
-            background: "rgba(0,0,0,0.2)",
+            background: "var(--bg-surface-elevated)",
             display: "flex",
             justifyContent: "space-between",
             fontSize: "0.76rem",
             color: "var(--text-muted)",
           }}
         >
-          <span>Use <strong>↑ ↓</strong> to navigate</span>
+          <span>Use <strong>↑ ↓</strong> and <strong>Enter</strong> to navigate</span>
           <span>Press <strong>ESC</strong> to dismiss</span>
         </div>
       </div>

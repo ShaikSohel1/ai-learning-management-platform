@@ -8,7 +8,7 @@ This guide details the step-by-step instructions for deploying the **AI Learning
 
 ```mermaid
 graph TD
-    Client[Users / Browsers] -->|HTTPS| Vercel[Vercel Frontend - React 19 / Vite]
+    Client[Users / Browsers] -->|HTTPS| Vercel[Vercel Frontend - React 18 / Vite]
     Vercel -->|HTTPS REST API| Backend[Spring Boot 3 API Service - Java 21 LTS]
 
     subgraph Backend Cloud Instance
@@ -40,8 +40,8 @@ graph TD
    - `SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
 4. Flyway automatically runs all database migrations on Spring Boot startup:
-   - Located in: `backend-java/src/main/resources/db/migration/V1__initial_schema.sql`
-   - Automatically provisions all 11 relational tables, indexes, constraints, and audit logs.
+   - Located in: `backend-java/src/main/resources/db/migration/` (`V1__initial_schema.sql`, `V2__schema_constraints.sql`)
+   - Automatically provisions all relational tables, indexes, constraints, and audit logs.
 
 ---
 
@@ -72,16 +72,17 @@ docker run -p 8000:8000 --env-file .env ai-lms-backend:latest
 | Variable | Recommended Value | Description |
 | :--- | :--- | :--- |
 | `SPRING_PROFILES_ACTIVE` | `prod` | Activates production Spring profile |
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://db.[REF].supabase.co:5432/postgres?sslmode=require` | Supabase Postgres JDBC URI |
-| `SPRING_DATASOURCE_USERNAME` | `postgres` | Database username |
-| `SPRING_DATASOURCE_PASSWORD` | `[YOUR_PASSWORD]` | Database password |
-| `JWT_SECRET` | `[64_CHAR_HEX_OR_BASE64_STRING]` | Production JWT Signing Key (HMAC-SHA256) |
-| `JWT_EXPIRATION` | `86400000` | Token expiration duration (24 hours in ms) |
-| `AI_PRIMARY_PROVIDER` | `groq` | Primary LLM Provider |
-| `AI_FALLBACK_PROVIDERS` | `gemini,openrouter` | Fallback LLM Provider chain |
+| `DATABASE_URL` | `jdbc:postgresql://db.[REF].supabase.co:5432/postgres?sslmode=require` | Supabase Postgres JDBC URI |
+| `DATABASE_USERNAME` | `postgres` | Database username |
+| `DATABASE_PASSWORD` | `[YOUR_PASSWORD]` | Database password |
+| `JWT_SECRET` | `[64_CHAR_HEX_OR_BASE64_STRING]` | Production JWT Signing Key (256-bit+, non-default required in `prod`) |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` | Token expiration duration (24 hours in minutes) |
+| `PRIMARY_PROVIDER` | `groq` | Primary LLM Provider |
+| `FALLBACK_PROVIDERS` | `gemini,openrouter` | Fallback LLM Provider chain |
 | `GROQ_API_KEY` | `gsk_...` | Production Groq API Key |
 | `GEMINI_API_KEY` | `AIzaSy...` | Production Google Gemini API Key |
 | `OPENROUTER_API_KEY` | `sk-or-...` | Production OpenRouter API Key (Optional) |
+| `RESEND_API_KEY` | `re_...` | Resend API key for password reset emails (Optional) |
 | `CORS_ALLOWED_ORIGINS` | `https://your-frontend.vercel.app` | Allowed CORS frontend origin(s) |
 
 ---
@@ -119,26 +120,18 @@ curl -X GET https://your-backend.com/actuator/health
 
 ### 2. Multi-Provider AI Health Check
 ```bash
-curl -X GET https://your-backend.com/api/health/ai
-```
-**Expected Response**:
-```json
-{
-  "status": "UP",
-  "activeProvider": "groq",
-  "fallbackAvailable": true
-}
+curl -X GET https://your-backend.com/health/ai
 ```
 
-### 3. Interactive OpenAPI / Swagger Documentation
-Navigate to `https://your-backend.com/swagger-ui.html` for complete interactive endpoint testing.
+### 3. Interactive OpenAPI / Swagger Documentation (Dev Profile Only)
+In `dev` profile, navigate to `http://localhost:8000/swagger-ui.html`. Swagger/OpenAPI is disabled automatically in `prod` (`application-prod.yml`).
 
 ---
 
 ## 📋 Production Readiness Checklist
 
 - [x] `backend-java` compiles cleanly with Java 21 LTS (`./mvnw clean package`).
-- [x] All 28 automated tests pass (`./mvnw clean test`).
+- [x] All 40 automated tests pass (`./mvnw clean test`).
 - [x] Multi-stage `Dockerfile` verified (Temurin 21 JRE runtime).
 - [x] `AI_PRIMARY_PROVIDER` configured to `groq` with `GROQ_API_KEY`.
 - [x] `GEMINI_API_KEY` configured as resilient fallback provider.

@@ -21,7 +21,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -63,10 +66,17 @@ public class EnrollmentService {
     @Transactional(readOnly = true)
     public List<EnrollmentResponse> getUserEnrollments(Integer userId) {
         List<Enrollment> enrollments = enrollmentRepository.findByUserIdWithCourse(userId);
+        boolean hasCertificates = enrollments.stream().anyMatch(e -> Boolean.TRUE.equals(e.getCertificateGenerated()));
+        Map<Integer, Certificate> certsByCourseId = hasCertificates
+                ? certificateRepository.findByUserIdWithCourse(userId).stream()
+                        .filter(c -> c.getCourse() != null)
+                        .collect(Collectors.toMap(c -> c.getCourse().getId(), Function.identity(), (a, b) -> a))
+                : Map.of();
+
         return enrollments.stream().map(e -> {
             Certificate cert = null;
-            if (Boolean.TRUE.equals(e.getCertificateGenerated())) {
-                cert = certificateRepository.findByUserIdAndCourseId(userId, e.getCourse().getId()).orElse(null);
+            if (Boolean.TRUE.equals(e.getCertificateGenerated()) && e.getCourse() != null) {
+                cert = certsByCourseId.get(e.getCourse().getId());
             }
             return toResponse(e, cert);
         }).toList();

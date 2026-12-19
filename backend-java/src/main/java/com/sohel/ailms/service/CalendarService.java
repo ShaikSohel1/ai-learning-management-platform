@@ -44,6 +44,8 @@ public class CalendarService {
         String dtStamp = ICS_DATE_FORMAT.format(now);
         String dtStart = ICS_DATE_FORMAT.format(now.plus(1, ChronoUnit.DAYS));
         String dtEnd = ICS_DATE_FORMAT.format(now.plus(1, ChronoUnit.DAYS).plus(2, ChronoUnit.HOURS));
+        String safeCourseTitle = sanitizeIcsText(courseTitle != null && !courseTitle.isBlank() ? courseTitle : "Backend Architecture");
+        String safeUserName = sanitizeIcsText(userName != null && !userName.isBlank() ? userName : "Learner");
 
         List<String> lines = List.of(
                 "BEGIN:VCALENDAR",
@@ -56,13 +58,23 @@ public class CalendarService {
                 "DTSTAMP:" + dtStamp,
                 "DTSTART:" + dtStart,
                 "DTEND:" + dtEnd,
-                "SUMMARY:📚 AI LMS Study Session: " + (courseTitle != null ? courseTitle : "Backend Architecture"),
-                "DESCRIPTION:Scheduled learning session for " + (userName != null ? userName : "Learner") + " on course '" + courseTitle + "'.",
+                "SUMMARY:📚 AI LMS Study Session: " + safeCourseTitle,
+                "DESCRIPTION:Scheduled learning session for " + safeUserName + " on course '" + safeCourseTitle + "'.",
                 "STATUS:CONFIRMED",
                 "END:VEVENT",
                 "END:VCALENDAR"
         );
 
         return String.join("\r\n", lines);
+    }
+
+    private String sanitizeIcsText(String value) {
+        return value
+                .replace("\r", " ")
+                .replace("\n", " ")
+                .replace("\\", "\\\\")
+                .replace(";", "\\;")
+                .replace(",", "\\,")
+                .trim();
     }
 }

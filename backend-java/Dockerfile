@@ -15,7 +15,7 @@ COPY mvnw pom.xml ./
 RUN chmod +x ./mvnw
 
 # Pre-fetch Maven dependencies in a cached layer
-RUN ./mvnw dependency:go-offline -B || true
+RUN ./mvnw dependency:go-offline -B
 
 # Copy source code and resources
 COPY src ./src
@@ -46,8 +46,8 @@ EXPOSE 8000
 ENV JAVA_OPTS="-XX:+UseG1GC -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
 ENV SPRING_PROFILES_ACTIVE="prod"
 
-# Healthcheck targeting Actuator health endpoint
+# Healthcheck targeting Actuator health endpoint (supports platform PORT or default 8000)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:8000/actuator/health || exit 1
+  CMD sh -c 'wget --no-verbose --tries=1 --spider "http://localhost:${PORT:-${SERVER_PORT:-8000}}/actuator/health" || exit 1'
 
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

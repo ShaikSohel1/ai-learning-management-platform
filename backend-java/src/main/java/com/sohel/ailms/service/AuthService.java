@@ -101,16 +101,25 @@ public class AuthService {
     }
 
     @Transactional
-    public MessageResponse updateUserPassword(String email, String newPassword) {
+    public MessageResponse changeAuthenticatedUserPassword(Integer userId, String currentPassword, String newPassword) {
         if (newPassword == null || newPassword.length() < 8) {
             throw new BadRequestException("Password must be at least 8 characters long");
         }
 
-        User user = userRepository.findByEmail(email.toLowerCase().trim())
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User account not found"));
+
+        if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new UnauthorizedException("Current password is incorrect");
+        }
+
+        if (passwordEncoder.matches(newPassword, user.getPassword())) {
+            throw new BadRequestException("New password must be different from your current password");
+        }
 
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+        log.info("Password updated for authenticated userId={}", userId);
 
         return MessageResponse.builder()
                 .success(true)
@@ -135,8 +144,8 @@ public class AuthService {
         Instant now = Instant.now();
 
         // Rate limit: check if a reset was requested in last 60 seconds
-        var recentToken = resetTokenRepository.findRecentTokenByUserId(user.getId(), now.minus(60, ChronoUnit.SECONDS));
-        if (recentToken.isPresent()) {
+        var recentTokens = resetTokenRepository.findRecentTokensByUserId(user.getId(), now.minus(60, ChronoUnit.SECONDS));
+        if (!recentTokens.isEmpty()) {
             log.warn("[Password Reset Rate Limit] User ID {} requested reset within 60s limit.", user.getId());
             return genericSuccess;
         }

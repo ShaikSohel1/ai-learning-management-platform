@@ -99,12 +99,17 @@ public class WorkflowEngine {
         List<Map<String, Object>> recCourses = context.get("recommended_courses");
         if (recCourses != null && !recCourses.isEmpty()) {
             Map<String, Object> first = recCourses.get(0);
-            recAction = Map.of(
-                    "action_type", "ENROLL",
-                    "course_id", first.get("course_id"),
-                    "course_title", first.get("title"),
-                    "label", "🎓 Enroll Now in " + first.get("title")
-            );
+            Object courseId = first.get("course_id");
+            Object titleObj = first.get("title");
+            String courseTitle = titleObj != null ? titleObj.toString() : "Recommended Course";
+            if (courseId != null) {
+                Map<String, Object> actionMap = new HashMap<>();
+                actionMap.put("action_type", "ENROLL");
+                actionMap.put("course_id", courseId);
+                actionMap.put("course_title", courseTitle);
+                actionMap.put("label", "🎓 Enroll Now in " + courseTitle);
+                recAction = actionMap;
+            }
         }
 
         return AgentChatResponse.builder()

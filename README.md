@@ -6,7 +6,7 @@
   [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.4.3-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
   [![Spring Security](https://img.shields.io/badge/Spring_Security-6.x-6DB33F?style=for-the-badge&logo=springsecurity&logoColor=white)](https://spring.io/projects/spring-security)
   [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-  [![React](https://img.shields.io/badge/React-19_Vite-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
+  [![React](https://img.shields.io/badge/React-18_Vite-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
   [![Groq](https://img.shields.io/badge/Groq-Llama_3.3_70B-F54E00?style=for-the-badge&logo=groq&logoColor=white)](https://groq.com/)
   [![Google Gemini](https://img.shields.io/badge/Google_Gemini-2.0_Flash-8E75B2?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
   [![Docker](https://img.shields.io/badge/Docker-Multi_Stage-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
@@ -22,8 +22,8 @@ Engineered with **Java 21 LTS** and **Spring Boot 3**, the backend features:
 - **Multi-Provider AI Resilience**: Zero-downtime AI inference with automatic failover across **Groq** (`llama-3.3-70b-versatile`), **Google Gemini** (`gemini-2.0-flash`), and **OpenRouter** (`meta-llama/llama-3.3-70b-instruct`).
 - **Enterprise RAG Engine**: Hybrid semantic search, context compression, and citation verification over company documents (PDFs, DOCX, TXT) powered by normalized cosine similarity indexing.
 - **Autonomous Multi-Agent Workflow Platform**: 8 specialized cooperating AI agents (Career Planner, Skill Gap, Course Recommendation, Assessment, Enrollment, Knowledge, Certificate, and Dashboard Insights) operating with persistent memory.
-- **Robust Security & RBAC**: Stateless JWT authentication, BCrypt password hashing, and method-level Role-Based Access Control (`STUDENT`, `INSTRUCTOR`, `ADMIN`).
-- **Zero Frontend Disruption**: Seamless dual routing (`/path` and `/api/path`) allowing the modern React 19 / Vite frontend to connect without modification.
+- **Robust Security & RBAC**: Stateless JWT authentication (fail-fast secret validation in `prod`), BCrypt password hashing, sliding-window rate limiting, HTTP security headers, and method-level Role-Based Access Control (`USER`, `INSTRUCTOR`, `ADMIN`).
+- **Zero Frontend Disruption**: Seamless dual routing (`/path` and `/api/path`) allowing the modern React 18 / Vite frontend to connect seamlessly locally or behind Nginx in Docker.
 
 ---
 
@@ -31,7 +31,7 @@ Engineered with **Java 21 LTS** and **Spring Boot 3**, the backend features:
 
 ```mermaid
 graph TD
-    Client[Web Browser - React 19 / Vite] -->|REST / JSON| Gateway[Spring Boot 3 REST Gateway - Port 8000]
+    Client[Web Browser - React 18 / Vite] -->|REST / JSON| Gateway[Spring Boot 3 REST Gateway - Port 8000]
 
     subgraph Security & Access Control
         Gateway --> SecurityFilter[Spring Security 6 Filter Chain]
@@ -120,11 +120,11 @@ ai-learning-management-platform/
 │   │   │       ├── application.yml          # Base YAML Configuration
 │   │   │       ├── application-dev.yml      # Development Profile
 │   │   │       ├── application-prod.yml     # Production Profile
-│   │   │       └── db/migration/            # Flyway V1 SQL Migrations
+│   │   │       └── db/migration/            # Flyway V1-V2 SQL Migrations
 │   │   └── test/
-│   │       ├── java/com/sohel/ailms/        # 28 Unit & Integration Tests (MockMvc, H2)
+│   │       ├── java/com/sohel/ailms/        # 40 Unit & Integration Tests (MockMvc, H2)
 │   │       └── resources/application-test.yml
-├── frontend/                                # React 19 + Vite + Tailwind Frontend
+├── frontend/                                # React 18 + Vite Frontend + Nginx config
 ├── docker-compose.yml                       # Multi-Container Compose Orchestration
 ├── MIGRATION_GUIDE.md                       # Comprehensive Python to Java Migration Guide
 ├── DATABASE.md                              # Relational Database & Entity Specs
@@ -142,7 +142,7 @@ ai-learning-management-platform/
 - **Document Processing**: Apache PDFBox 3.0.4, Apache POI 5.4.0 (DOCX)
 - **Monitoring & API Docs**: Spring Boot Actuator, SpringDoc OpenAPI 2.8.5 (Swagger UI)
 - **Testing**: JUnit 5, Mockito, Spring Boot Test, MockMvc, AssertJ, H2 Database
-- **Frontend**: React 19, Vite, TailwindCSS, Axios, Lucide Icons
+- **Frontend**: React 18, Vite 5, Recharts, Framer Motion, Axios, Lucide Icons, Nginx (Docker)
 
 ---
 
@@ -196,7 +196,7 @@ docker compose up --build
 
 ## 🧪 Automated Testing Suite
 
-The project includes 28 automated tests covering controllers, services, security filters, AI failover, and workflow execution:
+The project includes 40 automated tests covering controllers, RBAC, security filters, rate limiting, JWT validation, services, AI failover, and workflow execution:
 
 ```bash
 cd backend-java

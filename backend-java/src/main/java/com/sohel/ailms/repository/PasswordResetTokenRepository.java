@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -15,8 +16,8 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
 
     Optional<PasswordResetToken> findByTokenHash(String tokenHash);
 
-    @Query("SELECT p FROM PasswordResetToken p WHERE p.user.id = :userId AND p.createdAt >= :cutoff")
-    Optional<PasswordResetToken> findRecentTokenByUserId(@Param("userId") Integer userId, @Param("cutoff") Instant cutoff);
+    @Query("SELECT p FROM PasswordResetToken p WHERE p.user.id = :userId AND p.createdAt >= :cutoff ORDER BY p.createdAt DESC")
+    List<PasswordResetToken> findRecentTokensByUserId(@Param("userId") Integer userId, @Param("cutoff") Instant cutoff);
 
     @Modifying
     @Query("DELETE FROM PasswordResetToken p WHERE p.user.id = :userId AND p.used = false")

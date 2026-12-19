@@ -35,16 +35,16 @@ export function ToastNotification({ message, type = "success", onClose, duration
       style={{
         display: "flex",
         alignItems: "center",
-        justify: "space-between",
+        justifyContent: "space-between",
         gap: "12px",
         padding: "12px 16px",
         borderRadius: "10px",
         background: bgColors[type] || bgColors.info,
         border: `1px solid ${borderColors[type] || borderColors.info}`,
         backdropFilter: "blur(8px)",
-        color: "var(--text-primary, #F8FAFC)",
+        color: "var(--text-primary, #0F172A)",
         fontSize: "0.88rem",
-        boxShadow: "0 8px 20px rgba(0,0,0,0.25)",
+        boxShadow: "0 8px 20px rgba(0,0,0,0.12)",
         marginBottom: "16px",
         animation: "fadeIn 0.3s ease-out",
       }}
@@ -57,6 +57,7 @@ export function ToastNotification({ message, type = "success", onClose, duration
         <button
           onClick={onClose}
           type="button"
+          aria-label="Dismiss notification"
           style={{
             background: "transparent",
             border: "none",

@@ -6,6 +6,7 @@ import com.sohel.ailms.ai.workflow.ToolRegistry;
 import com.sohel.ailms.ai.workflow.WorkflowEngine;
 import com.sohel.ailms.dto.agent.*;
 import com.sohel.ailms.entity.AuditLog;
+import com.sohel.ailms.exception.UnauthorizedException;
 import com.sohel.ailms.security.CustomUserDetails;
 import com.sohel.ailms.service.AuditService;
 import com.sohel.ailms.service.CalendarService;
@@ -44,16 +45,12 @@ public class AgentController {
             @Valid @RequestBody AgentChatRequest payload,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        Integer userId = userDetails != null ? userDetails.getId() : 1;
-        String userName = userDetails != null ? userDetails.getName() : "Enterprise Learner";
-        String email = userDetails != null ? userDetails.getUsername() : "learner@enterprise.com";
-        String role = userDetails != null ? userDetails.getRole() : "User";
-
+        CustomUserDetails user = requireUser(userDetails);
         return workflowEngine.executeWorkflow(
-                userId,
-                userName,
-                email,
-                role,
+                user.getId(),
+                user.getName(),
+                user.getUsername(),
+                user.getRole(),
                 payload.getMessage(),
                 payload.getCareerGoal(),
                 payload.getCurrentSkills()
@@ -66,18 +63,14 @@ public class AgentController {
             @Valid @RequestBody AgentWorkflowRequest payload,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        Integer userId = userDetails != null ? userDetails.getId() : 1;
-        String userName = userDetails != null ? userDetails.getName() : "Enterprise Learner";
-        String email = userDetails != null ? userDetails.getUsername() : "learner@enterprise.com";
-        String role = userDetails != null ? userDetails.getRole() : "User";
-
+        CustomUserDetails user = requireUser(userDetails);
         String query = String.format("Execute pipeline '%s' for target role '%s'", payload.getPipelineType(), payload.getCareerGoal());
 
         return workflowEngine.executeWorkflow(
-                userId,
-                userName,
-                email,
-                role,
+                user.getId(),
+                user.getName(),
+                user.getUsername(),
+                user.getRole(),
                 query,
                 payload.getCareerGoal(),
                 payload.getCurrentSkills()
@@ -121,8 +114,9 @@ public class AgentController {
             @Valid @RequestBody AgentExecuteToolRequest payload,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
+        CustomUserDetails user = requireUser(userDetails);
         Map<String, Object> args = new HashMap<>(payload.getArguments() != null ? payload.getArguments() : Map.of());
-        args.put("user_id", userDetails != null ? userDetails.getId() : 1);
+        args.put("user_id", user.getId());
         args.put("agent_name", "Direct Tool Calling");
 
         return toolRegistry.executeTool(payload.getToolName(), args);
@@ -131,14 +125,13 @@ public class AgentController {
     @GetMapping("/history")
     @Operation(summary = "Get user agent memory decision history logs")
     public List<Map<String, Object>> getUserAgentHistory(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        Integer userId = userDetails != null ? userDetails.getId() : 1;
-        return agentMemoryStore.getMemorySummary(userId);
+        return agentMemoryStore.getMemorySummary(requireUser(userDetails).getId());
     }
 
     @GetMapping("/audit-logs")
     @Operation(summary = "Get user agent tool execution audit logs")
     public List<Map<String, Object>> getAuditLogs(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        Integer userId = userDetails != null ? userDetails.getId() : 1;
+        Integer userId = requireUser(userDetails).getId();
         List<AuditLog> logs = auditService.getUserAuditLogs(userId);
 
         return logs.stream().map(l -> {
@@ -160,7 +153,7 @@ public class AgentController {
             @RequestParam(value = "course_title", defaultValue = "Backend Architecture") String courseTitle,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        String userName = userDetails != null ? userDetails.getName() : "Learner";
+        String userName = requireUser(userDetails).getName();
         String icsContent = calendarService.exportIcsCalendar(courseTitle, userName);
 
         return ResponseEntity.ok()
@@ -172,13 +165,19 @@ public class AgentController {
     @GetMapping("/reports/progress-csv")
     @Operation(summary = "Export Learning Progress CSV report")
     public ResponseEntity<String> exportProgressCsv(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        Integer userId = userDetails != null ? userDetails.getId() : 1;
-        String userName = userDetails != null ? userDetails.getName() : "Learner";
-        String csvContent = reportService.generateProgressCsv(userId, userName);
+        CustomUserDetails user = requireUser(userDetails);
+        String csvContent = reportService.generateProgressCsv(user.getId(), user.getName());
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=learning_progress_report.csv")
                 .contentType(MediaType.parseMediaType("text/csv"))
                 .body(csvContent);
+    }
+
+    private CustomUserDetails requireUser(CustomUserDetails userDetails) {
+        if (userDetails == null) {
+            throw new UnauthorizedException("Authentication required");
+        }
+        return userDetails;
     }
 }

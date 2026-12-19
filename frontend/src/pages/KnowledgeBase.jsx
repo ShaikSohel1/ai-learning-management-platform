@@ -34,11 +34,17 @@ import Badge from "../components/common/Badge";
 import EmptyState from "../components/common/EmptyState";
 import LoadingSkeleton from "../components/common/LoadingSkeleton";
 import MarkdownRenderer from "../components/common/MarkdownRenderer";
+import useAuth from "../hooks/useAuth";
+import { extractApiError } from "../services/api";
 import systemService from "../services/systemService";
 import knowledgeService from "../services/knowledgeService";
 import "../styles/knowledgeBase.css";
 
 function KnowledgeBase() {
+  const { user } = useAuth();
+  const roleLower = user?.role?.toLowerCase() || "";
+  const canManageKnowledge = roleLower === "admin" || roleLower === "instructor";
+
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [fileToUpload, setFileToUpload] = useState(null);
@@ -48,6 +54,7 @@ function KnowledgeBase() {
   const [ragResult, setRagResult] = useState(null);
   const [searchingRag, setSearchingRag] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [confirmDeleteDoc, setConfirmDeleteDoc] = useState(null);
   const [statusMessage, setStatusMessage] = useState(null);
   const [systemInfo, setSystemInfo] = useState({
     provider: "AI Provider",
@@ -92,31 +99,16 @@ function KnowledgeBase() {
     }).catch(() => {});
   }, []);
 
-  // Keyboard Shortcut (⌘K / Ctrl+K)
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        if (searchInputRef.current) {
-          searchInputRef.current.focus();
-        }
+    const handleEsc = (e) => {
+      if (e.key === "Escape") {
+        setShowUploadModal(false);
+        setConfirmDeleteDoc(null);
       }
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
   }, []);
-
-  // Upload Progress Checklist Animation
-  const runIngestionAnimation = async () => {
-    setIngestionStep(1);
-    await new Promise((r) => setTimeout(r, 400));
-    setIngestionStep(2);
-    await new Promise((r) => setTimeout(r, 400));
-    setIngestionStep(3);
-    await new Promise((r) => setTimeout(r, 400));
-    setIngestionStep(4);
-    await new Promise((r) => setTimeout(r, 300));
-  };
 
   const handleFileUpload = async (e) => {
     e?.preventDefault();
@@ -124,10 +116,11 @@ function KnowledgeBase() {
 
     setUploading(true);
     setStatusMessage(null);
+    setIngestionStep(2);
 
     try {
-      await runIngestionAnimation();
       await knowledgeService.uploadDocument(fileToUpload);
+      setIngestionStep(4);
       setStatusMessage({
         type: "success",
         text: `Document "${fileToUpload.name}" ingested into vector store successfully!`
@@ -139,7 +132,7 @@ function KnowledgeBase() {
     } catch (err) {
       setStatusMessage({
         type: "error",
-        text: err.response?.data?.detail || "Document ingestion failed."
+        text: extractApiError(err, "Document ingestion failed.")
       });
       setIngestionStep(0);
     } finally {
@@ -147,10 +140,10 @@ function KnowledgeBase() {
     }
   };
 
-  const handleDeleteDoc = async (docId, filename) => {
-    const docName = filename || "Document";
-    if (!window.confirm(`Delete document "${docName}" from vector store?`)) return;
-
+  const handleDeleteDoc = async () => {
+    if (!confirmDeleteDoc) return;
+    const { id: docId, name: docName } = confirmDeleteDoc;
+    setConfirmDeleteDoc(null);
     setDeletingId(docId);
     setStatusMessage({ type: "info", text: `Deleting document "${docName}"...` });
 
@@ -163,7 +156,7 @@ function KnowledgeBase() {
       console.error("Failed to delete document:", err);
       setStatusMessage({
         type: "error",
-        text: err.response?.data?.detail || "Unable to delete document from ChromaDB vector store."
+        text: extractApiError(err, "Unable to delete document from vector store.")
       });
     } finally {
       setDeletingId(null);
@@ -182,11 +175,11 @@ function KnowledgeBase() {
       setRagResult(res);
       systemService.getSystemInfo().then((info) => info && info.model && setSystemInfo(info)).catch(() => {});
     } catch (err) {
-      const rawDetail = err.response?.data?.detail || "";
+      const rawDetail = extractApiError(err, "RAG query execution failed.");
       const isModelError = rawDetail.includes("404") || rawDetail.includes("NOT_FOUND") || rawDetail.includes("models/gemini");
       const cleanText = isModelError
         ? "The AI service is temporarily unavailable. Please try again shortly."
-        : (rawDetail || "RAG query execution failed.");
+        : rawDetail;
       setStatusMessage({
         type: "error",
         text: cleanText
@@ -483,9 +476,11 @@ function KnowledgeBase() {
               <h3 style={{ fontSize: "1.2rem", fontWeight: 800 }}>
                 📄 Knowledge Library ({documents.length})
               </h3>
-              <Button variant="ghost" size="sm" onClick={() => setShowUploadModal(true)}>
-                Upload Document
-              </Button>
+              {canManageKnowledge && (
+                <Button variant="ghost" size="sm" onClick={() => setShowUploadModal(true)}>
+                  Upload Document
+                </Button>
+              )}
             </div>
 
             {loading ? (
@@ -528,16 +523,18 @@ function KnowledgeBase() {
                           >
                             {isExpanded ? "Hide Details" : "Inspect"}
                           </Button>
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            icon={Trash2}
-                            loading={isDeleting}
-                            disabled={isDeleting}
-                            onClick={() => handleDeleteDoc(docId, docName)}
-                          >
-                            {isDeleting ? "Deleting..." : "Delete"}
-                          </Button>
+                          {canManageKnowledge && (
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              icon={Trash2}
+                              loading={isDeleting}
+                              disabled={isDeleting}
+                              onClick={() => setConfirmDeleteDoc({ id: docId, name: docName })}
+                            >
+                              {isDeleting ? "Deleting..." : "Delete"}
+                            </Button>
+                          )}
                         </div>
                       </div>
 
@@ -602,7 +599,9 @@ function KnowledgeBase() {
               </div>
               <div className="sidebar-kv-row">
                 <span className="sidebar-kv-label">Engine Health:</span>
-                <span className="sidebar-kv-value" style={{ color: "var(--color-success)" }}>Operational</span>
+                <span className="sidebar-kv-value" style={{ color: systemInfo.healthy !== false ? "var(--color-success)" : "var(--color-warning)" }}>
+                  {systemInfo.status || "Operational"}
+                </span>
               </div>
               <div className="sidebar-kv-row">
                 <span className="sidebar-kv-label">Similarity Metric:</span>
@@ -616,9 +615,11 @@ function KnowledgeBase() {
                 <Zap size={16} color="var(--color-primary)" />
                 <span>Quick Actions</span>
               </div>
-              <Button variant="glow" style={{ width: "100%" }} icon={UploadCloud} onClick={() => setShowUploadModal(true)}>
-                Upload Document
-              </Button>
+              {canManageKnowledge && (
+                <Button variant="glow" style={{ width: "100%" }} icon={UploadCloud} onClick={() => setShowUploadModal(true)}>
+                  Upload Document
+                </Button>
+              )}
               <Button variant="outline" style={{ width: "100%" }} icon={RefreshCw} onClick={fetchDocs}>
                 Refresh Catalog
               </Button>
@@ -661,7 +662,7 @@ function KnowledgeBase() {
                     <UploadCloud size={22} color="var(--color-primary)" />
                     Upload Enterprise Document
                   </h3>
-                  <button onClick={() => setShowUploadModal(false)} style={{ background: "none", border: "none", color: "var(--text-primary)", cursor: "pointer" }}>
+                  <button type="button" aria-label="Close upload modal" onClick={() => setShowUploadModal(false)} style={{ background: "none", border: "none", color: "var(--text-primary)", cursor: "pointer" }}>
                     <X size={20} />
                   </button>
                 </div>
@@ -732,6 +733,34 @@ function KnowledgeBase() {
           )}
         </AnimatePresence>
 
+        {/* Confirm Delete Document Modal */}
+        {confirmDeleteDoc && (
+          <div className="modal-backdrop" onClick={() => setConfirmDeleteDoc(null)}>
+            <div
+              className="modal-content"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="delete-doc-title"
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: "420px" }}
+            >
+              <h3 id="delete-doc-title" style={{ fontSize: "1.1rem", fontWeight: 800, marginBottom: "10px" }}>
+                Delete Knowledge Document?
+              </h3>
+              <p style={{ color: "var(--text-secondary)", fontSize: "0.92rem", marginBottom: "20px", lineHeight: 1.5 }}>
+                Remove <strong>{confirmDeleteDoc.name}</strong> and its vector chunks from the Knowledge Base?
+              </p>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+                <Button type="button" variant="outline" onClick={() => setConfirmDeleteDoc(null)}>
+                  Cancel
+                </Button>
+                <Button type="button" variant="danger" onClick={handleDeleteDoc}>
+                  Delete Document
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </AppLayout>
   );

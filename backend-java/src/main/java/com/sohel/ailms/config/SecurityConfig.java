@@ -3,6 +3,7 @@ package com.sohel.ailms.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sohel.ailms.security.CustomUserDetailsService;
 import com.sohel.ailms.security.JwtAuthenticationFilter;
+import com.sohel.ailms.security.RateLimitFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -11,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -21,6 +23,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfigurationSource;
 
 import java.time.Instant;
@@ -33,6 +36,7 @@ import java.util.Map;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthFilter;
+    private final RateLimitFilter rateLimitFilter;
     private final CustomUserDetailsService userDetailsService;
     private final CorsConfigurationSource corsConfigurationSource;
     private final ObjectMapper objectMapper;
@@ -42,20 +46,31 @@ public class SecurityConfig {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .csrf(AbstractHttpConfigurer::disable)
+            .headers(headers -> headers
+                .contentTypeOptions(Customizer.withDefaults())
+                .frameOptions(frame -> frame.deny())
+                .referrerPolicy(ref -> ref.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; frame-ancestors 'none'"))
+                .permissionsPolicyHeader(pp -> pp.policy("camera=(), microphone=(), geolocation=()"))
+            )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // Public Health, Info & Swagger Endpoints
+                // Public Health, Info & Swagger Endpoints (Swagger disabled in prod via application-prod.yml)
                 .requestMatchers(
                     "/",
                     "/health/**",
                     "/status",
                     "/system/**",
-                    "/actuator/**",
+                    "/actuator/health",
+                    "/actuator/health/**",
                     "/swagger-ui/**",
                     "/swagger-ui.html",
                     "/v3/api-docs/**",
                     "/api-docs/**"
                 ).permitAll()
+
+                // Restrict sensitive Actuator endpoints (metrics, prometheus, info) to ADMIN
+                .requestMatchers("/actuator/**").hasRole("ADMIN")
 
                 // Public Auth Endpoints (Root & /api paths)
                 .requestMatchers(
@@ -64,13 +79,11 @@ public class SecurityConfig {
                     "/auth/forgot-password",
                     "/auth/validate-reset-token",
                     "/auth/reset-password",
-                    "/auth/update-password",
                     "/api/auth/login",
                     "/api/auth/register",
                     "/api/auth/forgot-password",
                     "/api/auth/validate-reset-token",
-                    "/api/auth/reset-password",
-                    "/api/auth/update-password"
+                    "/api/auth/reset-password"
                 ).permitAll()
 
                 // Public AI Provider Status (used by frontend status badges)
@@ -118,7 +131,8 @@ public class SecurityConfig {
                 })
             )
             .authenticationProvider(authenticationProvider())
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(rateLimitFilter, JwtAuthenticationFilter.class);
 
         return http.build();
     }

@@ -2,6 +2,7 @@ package com.sohel.ailms.controller;
 
 import com.sohel.ailms.ai.provider.LlmManager;
 import com.sohel.ailms.dto.ai.*;
+import com.sohel.ailms.exception.UnauthorizedException;
 import com.sohel.ailms.security.CustomUserDetails;
 import com.sohel.ailms.service.AiService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,6 +30,7 @@ public class AiController {
             @Valid @RequestBody LearningPathRequest payload,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
+        requireUser(userDetails);
         return aiService.generateLearningPath(payload.getCareerGoal(), payload.getCurrentSkills());
     }
 
@@ -38,20 +40,27 @@ public class AiController {
             @Valid @RequestBody AIChatRequest payload,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        Integer userId = userDetails != null ? userDetails.getId() : 1;
+        Integer userId = requireUser(userDetails).getId();
         return aiService.chatWithAssistant(userId, payload.getMessage(), payload.getCareerGoal(), payload.getCurrentSkills());
     }
 
     @DeleteMapping("/history")
     @Operation(summary = "Clear user conversation memory history")
     public Map<String, Object> clearChatHistory(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        Integer userId = userDetails != null ? userDetails.getId() : 1;
+        Integer userId = requireUser(userDetails).getId();
         aiService.clearUserHistory(userId);
         return Map.of(
                 "success", true,
                 "message", "Conversation history cleared successfully.",
                 "user_id", userId
         );
+    }
+
+    private CustomUserDetails requireUser(CustomUserDetails userDetails) {
+        if (userDetails == null) {
+            throw new UnauthorizedException("Authentication required");
+        }
+        return userDetails;
     }
 
     @GetMapping("/provider-status")

@@ -39,13 +39,14 @@ public class ToolRegistry {
         Object output = null;
         String status = "SUCCESS";
 
-        Integer userId = arguments.containsKey("user_id") ? (Integer) arguments.get("user_id") : 1;
-        String agentName = arguments.containsKey("agent_name") ? (String) arguments.get("agent_name") : "Tool Execution";
+        Map<String, Object> safeArgs = arguments != null ? arguments : Map.of();
+        Integer userId = parseIntArg(safeArgs, "user_id", 1);
+        String agentName = parseStringArg(safeArgs, "agent_name", "Tool Execution");
 
         try {
             output = switch (toolName) {
                 case "course_search_tool" -> {
-                    String query = (String) arguments.getOrDefault("query", "");
+                    String query = parseStringArg(safeArgs, "query", "");
                     List<CourseResponse> courses = courseService.getAllCourses(query, null, null, "id", 1, 10);
                     yield courses.stream().map(c -> Map.of(
                             "id", c.getId(),
@@ -69,7 +70,7 @@ public class ToolRegistry {
                 }
 
                 case "enroll_course_tool" -> {
-                    Integer courseId = (Integer) arguments.getOrDefault("course_id", 1);
+                    Integer courseId = parseIntArg(safeArgs, "course_id", 1);
                     EnrollmentResponse en = enrollmentService.enrollUser(userId, courseId);
                     yield Map.of(
                             "enrollment_id", en.getId(),
@@ -80,7 +81,7 @@ public class ToolRegistry {
                 }
 
                 case "rag_knowledge_tool" -> {
-                    String question = (String) arguments.getOrDefault("question", "");
+                    String question = parseStringArg(safeArgs, "question", "");
                     KnowledgeAskResponse res = ragService.askQuestion(question, userId, "Learner", "learner@enterprise.com", "Engineering", 4, 0.3);
                     yield Map.of(
                             "answer", res.getAnswer(),
@@ -111,7 +112,7 @@ public class ToolRegistry {
                 }
 
                 case "generate_certificate_tool" -> {
-                    Integer enrollmentId = (Integer) arguments.getOrDefault("enrollment_id", 1);
+                    Integer enrollmentId = parseIntArg(safeArgs, "enrollment_id", 1);
                     var cert = enrollmentService.getCertificateForEnrollment(enrollmentId, userId);
                     yield Map.of(
                             "certificate_number", cert.getCertificateNumber(),
@@ -140,9 +141,25 @@ public class ToolRegistry {
 
         return ToolCallRecordDto.builder()
                 .toolName(toolName)
-                .toolInput(arguments)
+                .toolInput(safeArgs)
                 .toolOutput(output)
                 .executionTimeMs(latencyMs)
                 .build();
+    }
+
+    private Integer parseIntArg(Map<String, Object> args, String key, Integer defaultValue) {
+        Object val = args.get(key);
+        if (val == null) return defaultValue;
+        if (val instanceof Number n) return n.intValue();
+        try {
+            return Integer.parseInt(val.toString().trim());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
+
+    private String parseStringArg(Map<String, Object> args, String key, String defaultValue) {
+        Object val = args.get(key);
+        return val != null ? val.toString() : defaultValue;
     }
 }

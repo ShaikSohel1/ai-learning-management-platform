@@ -1,6 +1,5 @@
 package com.sohel.ailms.ai.provider;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sohel.ailms.exception.AllProvidersExhaustedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,7 +14,6 @@ public class LlmManager {
     private static final Logger log = LoggerFactory.getLogger(LlmManager.class);
 
     private final ProviderRegistry providerRegistry;
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${ai.primary-provider:groq}")
     private String primaryProviderName;
@@ -23,10 +21,10 @@ public class LlmManager {
     @Value("${ai.fallback-providers:gemini,openrouter}")
     private String fallbackProvidersConfig;
 
-    private String lastSuccessfulProvider = "Groq";
-    private String lastSuccessfulModel = "llama-3.3-70b-versatile";
-    private String currentProvider = "Groq";
-    private String currentModel = "llama-3.3-70b-versatile";
+    private volatile String lastSuccessfulProvider = "Groq";
+    private volatile String lastSuccessfulModel = "llama-3.3-70b-versatile";
+    private volatile String currentProvider = "Groq";
+    private volatile String currentModel = "llama-3.3-70b-versatile";
 
     public LlmManager(ProviderRegistry providerRegistry) {
         this.providerRegistry = providerRegistry;
@@ -91,10 +89,10 @@ public class LlmManager {
         }
 
         double totalMs = System.currentTimeMillis() - overallStart;
-        log.error("All AI providers exhausted after {}ms. Failures: {}", totalMs, String.join(", ", errorLogs));
+        log.error("All AI providers exhausted after {}ms. Failures: {}", totalMs, String.join("; ", errorLogs));
 
         throw new AllProvidersExhaustedException(
-                "Every configured model across all AI providers failed: " + String.join("; ", errorLogs)
+                "Every configured model across all AI providers failed. Please verify API credentials or try again shortly."
         );
     }
 
@@ -119,11 +117,13 @@ public class LlmManager {
     public Map<String, Object> getHealthStatus() {
         AiProvider groq = providerRegistry.getProvider("groq");
         AiProvider gemini = providerRegistry.getProvider("gemini");
+        AiProvider openrouter = providerRegistry.getProvider("openrouter");
 
         boolean groqHealth = groq != null && groq.isHealthy();
         boolean geminiHealth = gemini != null && gemini.isHealthy();
+        boolean openrouterHealth = openrouter != null && openrouter.isHealthy();
 
-        String overall = (groqHealth || geminiHealth) ? "Operational" : "Degraded";
+        String overall = (groqHealth || geminiHealth || openrouterHealth) ? "Operational" : "Degraded";
 
         Map<String, Object> health = new HashMap<>();
         health.put("current_provider", getProviderName());
@@ -131,12 +131,14 @@ public class LlmManager {
         health.put("failover_status", overall);
         health.put("available_groq_models", groq != null ? groq.getAvailableModels() : List.of());
         health.put("available_gemini_models", gemini != null ? gemini.getAvailableModels() : List.of());
+        health.put("available_openrouter_models", openrouter != null ? openrouter.getAvailableModels() : List.of());
         health.put("last_successful_provider", lastSuccessfulProvider);
         health.put("last_successful_model", lastSuccessfulModel);
 
         Map<String, String> providerHealth = new HashMap<>();
         providerHealth.put("Groq", groqHealth ? "Healthy" : "Degraded");
         providerHealth.put("Gemini", geminiHealth ? "Healthy" : "Degraded");
+        providerHealth.put("OpenRouter", openrouterHealth ? "Healthy" : "Degraded");
         health.put("provider_health", providerHealth);
 
         return health;

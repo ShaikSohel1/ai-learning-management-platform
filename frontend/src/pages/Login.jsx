@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { BrainCircuit, Mail, Lock, User, Briefcase, Sparkles, LogIn, UserPlus } from "lucide-react";
 import useAuth from "../hooks/useAuth";
+import { extractApiError } from "../services/api";
 import Card from "../components/common/Card";
 import Button from "../components/common/Button";
 import Badge from "../components/common/Badge";
@@ -38,7 +39,7 @@ function Login() {
         navigate("/dashboard");
       }
     } catch (err) {
-      setError(err.response?.data?.detail || "Authentication failed.");
+      setError(extractApiError(err, "Authentication failed."));
     } finally {
       setLoading(false);
     }

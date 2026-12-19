@@ -41,7 +41,7 @@ public class InMemoryCosineVectorStore implements VectorStoreService {
             return 0;
         }
 
-        int added = 0;
+        List<VectorEntry> batch = new ArrayList<>(chunks.size());
         for (int i = 0; i < chunks.size(); i++) {
             VectorEntry entry = new VectorEntry();
             entry.chunkId = docId + "_chunk_" + i;
@@ -59,19 +59,21 @@ public class InMemoryCosineVectorStore implements VectorStoreService {
             meta.put("uploader", uploader);
             meta.put("upload_date", uploadDate);
             meta.put("chunk_index", i);
+            meta.put("char_length", entry.text != null ? entry.text.length() : 0);
             entry.metadata = meta;
 
-            entries.add(entry);
-            added++;
+            batch.add(entry);
         }
 
+        entries.addAll(batch);
+        int added = batch.size();
         log.info("Added {} chunks to InMemoryCosineVectorStore for docId '{}' ({})", added, docId, filename);
         return added;
     }
 
     @Override
     public List<VectorSearchResult> similaritySearch(float[] queryEmbedding, int topK) {
-        if (queryEmbedding == null || entries.isEmpty()) {
+        if (queryEmbedding == null || entries.isEmpty() || topK <= 0) {
             return List.of();
         }
 

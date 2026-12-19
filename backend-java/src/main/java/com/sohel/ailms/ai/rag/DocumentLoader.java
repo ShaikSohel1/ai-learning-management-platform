@@ -1,5 +1,6 @@
 package com.sohel.ailms.ai.rag;
 
+import com.sohel.ailms.exception.BadRequestException;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -29,11 +30,13 @@ public class DocumentLoader {
                 case "pdf" -> extractFromPdf(contentBytes);
                 case "docx" -> extractFromDocx(contentBytes);
                 case "txt", "md", "markdown" -> new String(contentBytes, StandardCharsets.UTF_8);
-                default -> new String(contentBytes, StandardCharsets.UTF_8);
+                default -> throw new BadRequestException("Unsupported file format: ." + ext);
             };
+        } catch (BadRequestException ex) {
+            throw ex;
         } catch (Exception ex) {
             log.error("Failed to parse document '{}': {}", filename, ex.getMessage());
-            return new String(contentBytes, StandardCharsets.UTF_8);
+            throw new BadRequestException("Unable to parse " + ext.toUpperCase() + " document '" + filename + "'. Please ensure the file is valid and unencrypted.");
         }
     }
 

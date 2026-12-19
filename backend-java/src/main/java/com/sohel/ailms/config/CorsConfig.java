@@ -16,7 +16,7 @@ public class CorsConfig {
     @Value("${cors.allowed-origins:http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174,https://ai-learning-management-platform.vercel.app}")
     private String allowedOrigins;
 
-    @Value("${cors.allowed-origin-patterns:https://.*\\.vercel\\.app}")
+    @Value("${cors.allowed-origin-patterns:}")
     private String allowedOriginPatterns;
 
     @Bean
@@ -31,7 +31,11 @@ public class CorsConfig {
         configuration.setAllowedOrigins(origins);
 
         if (allowedOriginPatterns != null && !allowedOriginPatterns.isBlank()) {
-            configuration.setAllowedOriginPatterns(List.of(allowedOriginPatterns.split(",")));
+            List<String> patterns = Arrays.stream(allowedOriginPatterns.split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .toList();
+            configuration.setAllowedOriginPatterns(patterns);
         }
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"));

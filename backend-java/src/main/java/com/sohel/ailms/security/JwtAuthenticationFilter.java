@@ -1,5 +1,7 @@
 package com.sohel.ailms.security;
 
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Date;
 
 @Component
 @RequiredArgsConstructor
@@ -43,8 +46,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         final String jwt = authHeader.substring(7);
 
         try {
-            if (jwtService.isTokenValid(jwt)) {
-                String subject = jwtService.extractUserId(jwt);
+            Claims claims = jwtService.extractAllClaims(jwt);
+            Date expiration = claims.getExpiration();
+            if (expiration != null && expiration.after(new Date())) {
+                String subject = claims.getSubject();
 
                 if (subject != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                     UserDetails userDetails;
@@ -64,6 +69,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
+        } catch (JwtException | IllegalArgumentException e) {
+            log.warn("Rejected invalid JWT token: {}", e.getMessage());
         } catch (Exception e) {
             log.error("Cannot set user authentication: {}", e.getMessage());
         }

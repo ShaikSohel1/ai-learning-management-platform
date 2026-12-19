@@ -18,13 +18,16 @@ public class RegisterRequest {
 
     @NotBlank(message = "Email is required")
     @Email(message = "Invalid email address format")
+    @Size(max = 255, message = "Email must not exceed 255 characters")
     private String email;
 
     @NotBlank(message = "Password is required")
     @Size(min = 8, max = 100, message = "Password must be at least 8 characters")
     private String password;
 
+    @Size(max = 100, message = "Department must not exceed 100 characters")
     private String department;
 
+    @Size(max = 100, message = "Designation must not exceed 100 characters")
     private String designation;
 }

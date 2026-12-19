@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { BrainCircuit, Mail, ArrowLeft, Send } from "lucide-react";
 import Card from "../components/common/Card";
 import LoadingButton from "../components/common/LoadingButton";
@@ -9,6 +9,7 @@ import passwordService from "../services/passwordService";
 import "../styles/login.css";
 
 export function ForgotPassword() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -45,7 +46,7 @@ export function ForgotPassword() {
             title="Check Your Email"
             description="If an account exists for this email address, a password reset link has been sent. Please check your inbox and follow the instructions."
             actionText="Return to Sign In"
-            onAction={() => window.location.href = "/"}
+            onAction={() => navigate("/")}
           />
         ) : (
           <Card variant="glass" style={{ padding: "36px" }}>

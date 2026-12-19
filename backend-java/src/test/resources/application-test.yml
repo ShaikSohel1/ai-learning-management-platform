@@ -14,15 +14,18 @@ spring:
 
 jwt:
   secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
-  expiration: 86400000
+  expiration-minutes: 1440
+
+rate-limit:
+  enabled: false
 
 ai:
   groq:
     api-key: test-groq-key
-    model: llama-3.3-70b-versatile
+    models: llama-3.3-70b-versatile
   gemini:
     api-key: test-gemini-key
-    model: gemini-2.0-flash
+    models: gemini-2.0-flash
   openrouter:
     api-key: test-openrouter-key
-    model: meta-llama/llama-3.3-70b-instruct
+    models: meta-llama/llama-3.3-70b-instruct:free

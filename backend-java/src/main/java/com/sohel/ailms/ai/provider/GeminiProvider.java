@@ -2,6 +2,7 @@ package com.sohel.ailms.ai.provider;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sohel.ailms.exception.ProviderUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,7 +37,7 @@ public class GeminiProvider implements AiProvider {
             .build();
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private String activeModel;
+    private volatile String activeModel;
 
     @Override
     public String getProviderName() {
@@ -62,7 +63,7 @@ public class GeminiProvider implements AiProvider {
 
     @Override
     public boolean isAvailable() {
-        return apiKey != null && !apiKey.isBlank();
+        return apiKey != null && !apiKey.isBlank() && !apiKey.contains("_your_") && !apiKey.startsWith("your_");
     }
 
     @Override
@@ -77,8 +78,7 @@ public class GeminiProvider implements AiProvider {
                 : getAvailableModels();
 
         if (!isAvailable()) {
-            log.warn("Gemini API key not configured. Generating mock fallback.");
-            return generateMockResponse(request, candidateModels.isEmpty() ? "gemini-2.5-flash" : candidateModels.get(0));
+            throw new ProviderUnavailableException("Gemini API key is not configured");
         }
 
         Exception lastException = null;
@@ -134,11 +134,12 @@ public class GeminiProvider implements AiProvider {
         body.put("generationConfig", generationConfig);
 
         String jsonPayload = objectMapper.writeValueAsString(body);
-        String url = String.format("%s/models/%s:generateContent?key=%s", baseUrl, model, apiKey);
+        String url = String.format("%s/models/%s:generateContent", baseUrl, model);
 
         HttpRequest httpRequest = HttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .header("Content-Type", "application/json")
+                .header("x-goog-api-key", apiKey)
                 .timeout(Duration.ofSeconds((long) timeoutSeconds))
                 .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
                 .build();

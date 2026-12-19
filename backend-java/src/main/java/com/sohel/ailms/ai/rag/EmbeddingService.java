@@ -31,8 +31,17 @@ public class EmbeddingService {
     @Value("${ai.gemini.base-url:https://generativelanguage.googleapis.com/v1beta}")
     private String baseUrl;
 
+    private static final int MAX_CACHE_ENTRIES = 2048;
+
     private final int embeddingDimension = 3072;
-    private final Map<String, float[]> cache = new ConcurrentHashMap<>();
+    private final Map<String, float[]> cache = Collections.synchronizedMap(
+            new LinkedHashMap<>(256, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, float[]> eldest) {
+                    return size() > MAX_CACHE_ENTRIES;
+                }
+            }
+    );
 
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
@@ -44,11 +53,14 @@ public class EmbeddingService {
         if (text == null) return new float[embeddingDimension];
 
         String textHash = md5Hex(text);
-        if (cache.containsKey(textHash)) {
-            return cache.get(textHash);
+        float[] cached = cache.get(textHash);
+        if (cached != null) {
+            return cached;
         }
 
-        if (geminiApiKey == null || geminiApiKey.isBlank() || "your_gemini_api_key_here".equals(geminiApiKey)) {
+        if (geminiApiKey == null || geminiApiKey.isBlank()
+                || "your_gemini_api_key_here".equals(geminiApiKey)
+                || geminiApiKey.contains("_your_")) {
             float[] fallback = generateFallbackVector(text);
             cache.put(textHash, fallback);
             return fallback;
@@ -62,11 +74,13 @@ public class EmbeddingService {
             );
 
             String jsonPayload = objectMapper.writeValueAsString(body);
-            String url = String.format("%s/models/%s:embedContent?key=%s", baseUrl, embeddingModel, geminiApiKey);
+            String url = String.format("%s/models/%s:embedContent", baseUrl, embeddingModel);
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(url))
                     .header("Content-Type", "application/json")
+                    .header("x-goog-api-key", geminiApiKey)
+                    .timeout(Duration.ofSeconds(15))
                     .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
                     .build();
 

@@ -13,10 +13,10 @@ import java.util.Optional;
 @Repository
 public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer> {
 
-    @Query("SELECT e FROM Enrollment e LEFT JOIN FETCH e.course WHERE e.user.id = :userId ORDER BY e.id DESC")
+    @Query("SELECT e FROM Enrollment e LEFT JOIN FETCH e.course LEFT JOIN FETCH e.user WHERE e.user.id = :userId ORDER BY e.id DESC")
     List<Enrollment> findByUserIdWithCourse(@Param("userId") Integer userId);
 
-    @Query("SELECT e FROM Enrollment e LEFT JOIN FETCH e.course WHERE e.id = :id AND e.user.id = :userId")
+    @Query("SELECT e FROM Enrollment e LEFT JOIN FETCH e.course LEFT JOIN FETCH e.user WHERE e.id = :id AND e.user.id = :userId")
     Optional<Enrollment> findByIdAndUserId(@Param("id") Integer id, @Param("userId") Integer userId);
 
     Optional<Enrollment> findByUserIdAndCourseId(Integer userId, Integer courseId);

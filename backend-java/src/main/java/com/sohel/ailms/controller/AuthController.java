@@ -1,6 +1,7 @@
 package com.sohel.ailms.controller;
 
 import com.sohel.ailms.dto.auth.*;
+import com.sohel.ailms.exception.UnauthorizedException;
 import com.sohel.ailms.security.CustomUserDetails;
 import com.sohel.ailms.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -39,6 +40,9 @@ public class AuthController {
     @GetMapping("/me")
     @Operation(summary = "Get current authenticated user profile")
     public UserResponse getMe(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        if (userDetails == null) {
+            throw new UnauthorizedException("Authentication required");
+        }
         return authService.getCurrentUser(userDetails.getId());
     }
 
@@ -53,9 +57,19 @@ public class AuthController {
     }
 
     @PostMapping("/update-password")
-    @Operation(summary = "Update user password directly")
-    public MessageResponse updatePassword(@Valid @RequestBody UpdatePasswordRequest request) {
-        return authService.updateUserPassword(request.getEmail(), request.getNewPassword());
+    @Operation(summary = "Update authenticated user password")
+    public MessageResponse updatePassword(
+            @Valid @RequestBody UpdatePasswordRequest request,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        if (userDetails == null) {
+            throw new UnauthorizedException("Authentication required");
+        }
+        return authService.changeAuthenticatedUserPassword(
+                userDetails.getId(),
+                request.getCurrentPassword(),
+                request.getNewPassword()
+        );
     }
 
     @PostMapping("/forgot-password")

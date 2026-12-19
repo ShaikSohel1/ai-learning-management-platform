@@ -27,13 +27,15 @@ export function Sidebar({ collapsed, setCollapsed }) {
     navigate("/");
   };
 
+  const isAdmin = user?.role?.toLowerCase() === "admin";
+
   const navItems = [
     { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
     { label: "Courses Catalog", path: "/courses", icon: BookOpen },
     { label: "My Learning", path: "/my-learning", icon: GraduationCap },
     { label: "AI Assistant", path: "/ai", icon: Sparkles, badge: "AI" },
     { label: "Knowledge Base", path: "/knowledge", icon: Database },
-    { label: "Admin Console", path: "/admin", icon: Settings },
+    ...(isAdmin ? [{ label: "Admin Console", path: "/admin", icon: Settings }] : []),
   ];
 
   return (
@@ -53,9 +55,11 @@ export function Sidebar({ collapsed, setCollapsed }) {
         </Link>
 
         <button
+          type="button"
           className="sidebar-toggle-btn"
           onClick={() => setCollapsed(!collapsed)}
           title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
