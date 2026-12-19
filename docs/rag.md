@@ -1,6 +1,6 @@
 # Enterprise Retrieval-Augmented Generation (RAG) Engine
 
-This document details the architecture, vector search pipeline, and document ingestion engine powering the **Enterprise Knowledge Base** in **Spring Boot 3**.
+This document details the architecture, vector search pipeline, and document ingestion engine powering the **Tracepath Knowledge Base** in **Spring Boot 4**.
 
 ---
 

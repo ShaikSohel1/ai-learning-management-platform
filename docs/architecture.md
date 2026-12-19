@@ -1,6 +1,6 @@
 # High-Level System Architecture
 
-This document provides an architectural specification of the **AI Learning Management Platform**.
+This document provides an architectural specification of **Tracepath**.
 
 ---
 
@@ -8,17 +8,17 @@ This document provides an architectural specification of the **AI Learning Manag
 
 ```mermaid
 graph TD
-    subgraph Frontend Layer React 19 / Vite
-        UI[User Interface Components] --> Router[React Router V6]
-        Router --> Views[Dashboard / AIAssistant / KnowledgeBase / Admin]
+    subgraph Frontend Layer React 18 / Vite 5 / Tailwind CSS v4
+        UI[AppShell & Layout Components] --> Router[React Router v7]
+        Router --> Views[Landing / Dashboard / Courses / MyLearning / AIAssistant / KnowledgeBase / Admin]
         Views --> APIService[Axios API Client Services]
     end
 
-    subgraph API Gateway & Security Layer Spring Boot 3
+    subgraph API Gateway & Security Layer Spring Boot 4.2.0
         APIService -->|HTTPS REST| RestControllers[Spring Boot REST Controllers - Port 8000]
         RestControllers --> CorsFilter[CORS Security Filter]
         RestControllers --> JwtFilter[Stateless JWT Authentication Filter]
-        JwtFilter --> SecurityContext[Spring Security 6 Context & RBAC]
+        JwtFilter --> SecurityContext[Spring Security 7 Context & RBAC]
     end
 
     subgraph Service Layer Java 21 LTS
@@ -31,10 +31,10 @@ graph TD
     end
 
     subgraph Data & Storage Layer
-        AuthService --> JPA[Spring Data JPA / Hibernate 6]
+        AuthService --> JPA[Spring Data JPA / Hibernate 7.4]
         CourseService --> JPA
         EnrollmentService --> JPA
-        JPA --> Postgres[(Supabase PostgreSQL Serverless)]
+        JPA --> Postgres[(PostgreSQL / Supabase / Neon)]
         RAGService --> VectorDB[(InMemoryCosineVectorStore)]
     end
 
@@ -63,7 +63,7 @@ sequenceDiagram
     autonumber
     actor Student
     participant React as React Client
-    participant API as Spring Boot 3 Backend
+    participant API as Spring Boot 4 Backend
     participant RAG as RagService
     participant LLM as LlmManager
     participant DB as PostgreSQL DB

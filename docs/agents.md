@@ -1,6 +1,6 @@
 # Multi-Agent Workflow Engine
 
-This document details the autonomous **Multi-Agent Workflow Engine** built into the **Spring Boot 3** backend.
+This document details the autonomous **Multi-Agent Workflow Engine** built into the **Tracepath** **Spring Boot 4** backend.
 
 ---
 

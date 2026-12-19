@@ -1,6 +1,6 @@
 # Supabase PostgreSQL Integration & Setup Guide
 
-This guide details setting up **Supabase Serverless PostgreSQL** for the **AI Learning Management Platform** powered by **Java 21 LTS** and **Spring Boot 3**.
+This guide details setting up **Supabase Serverless PostgreSQL** (compatible with any PostgreSQL 15+ host such as **Neon** or local Postgres) for **Tracepath**, powered by **Java 21 LTS** and **Spring Boot 4.2.0**.
 
 ---
 
@@ -10,7 +10,7 @@ Supabase provides the managed PostgreSQL database, authentication services, and 
 
 ```mermaid
 graph TD
-    SpringBoot[Spring Boot 3 Backend Application] -->|HikariCP Connection Pool :5432| SupabasePooler[Supabase Connection Pooler :5432]
+    SpringBoot[Spring Boot 4.2 Backend Application] -->|HikariCP Connection Pool :5432| SupabasePooler[Supabase Connection Pooler :5432]
     SupabasePooler --> Postgres[(PostgreSQL Serverless DB)]
 
     subgraph Security & Isolation

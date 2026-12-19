@@ -1,8 +1,8 @@
 # Database Schema & Persistence Specification
 
-This document provides a comprehensive technical overview of the relational database schema and persistence layer supporting the **AI Learning Management Platform**.
+This document provides a comprehensive technical overview of the relational database schema and persistence layer supporting **Tracepath**.
 
-The database runs on **PostgreSQL (Supabase / Self-Hosted / AWS RDS)** managed via **Flyway Versioned Migrations** and accessed through **Spring Data JPA / Hibernate 6.6** with full transactional integrity (`@Transactional`).
+The database runs on **PostgreSQL (Supabase / Neon / Self-Hosted / AWS RDS)** managed via **Flyway Versioned Migrations** and accessed through **Spring Data JPA / Hibernate 7.4** with full transactional integrity (`@Transactional`).
 
 ---
 

@@ -1,6 +1,6 @@
 # AI Assistant & RAG Knowledge Base
 
-The AI Learning Management Platform heavily leverages generative AI to provide dynamic, intelligent experiences for learners.
+**Tracepath** heavily leverages generative AI to provide dynamic, intelligent learning workflows and cited document retrieval.
 
 ---
 

@@ -1,6 +1,6 @@
 # Authentication & JWT Security Specification
 
-This document details the user authentication workflows, JWT token issuance, password reset mechanics, and Role-Based Access Control (RBAC) in the **Spring Boot 3** backend.
+This document details the user authentication workflows, JWT token issuance, password reset mechanics, and Role-Based Access Control (RBAC) in the **Tracepath** **Spring Boot 4** backend.
 
 ---
 
@@ -11,7 +11,7 @@ sequenceDiagram
     autonumber
     actor User
     participant React as React Client
-    participant API as Spring Boot 3 Backend
+    participant API as Spring Boot 4 Backend
     participant DB as Supabase PostgreSQL
 
     User->>React: Enter Email & Password

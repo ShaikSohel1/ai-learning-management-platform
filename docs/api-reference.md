@@ -1,6 +1,6 @@
 # Comprehensive API Reference
 
-This document provides complete documentation for all REST API endpoints available in the **AI Learning Management Platform**.
+This document provides complete documentation for REST API endpoints available in **Tracepath**.
 
 ---
 

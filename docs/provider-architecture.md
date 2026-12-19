@@ -1,6 +1,6 @@
 # Multi-Provider Multi-Model AI Architecture
 
-This document provides a technical deep dive into the **Multi-Provider Multi-Model AI Architecture** powering the AI Learning Management Platform.
+This document provides a technical deep dive into the **Multi-Provider Multi-Model AI Architecture** powering **Tracepath**.
 
 ---
 

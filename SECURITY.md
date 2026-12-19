@@ -1,6 +1,6 @@
 # Security Architecture & Policies
 
-This document outlines the security controls, authentication mechanisms, data protection practices, and threat mitigation strategies implemented in the **AI Learning Management Platform** (Java 21 / Spring Boot 3).
+This document outlines the security controls, authentication mechanisms, data protection practices, and threat mitigation strategies implemented in **Tracepath** (Java 21 / Spring Boot 4.2.0 / Spring Security 7).
 
 ---
 

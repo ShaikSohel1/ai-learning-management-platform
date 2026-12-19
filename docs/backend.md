@@ -1,6 +1,6 @@
-# Backend Spring Boot 3 Service Architecture
+# Backend Spring Boot 4 Service Architecture
 
-This document provides a technical specification of the backend application powering the **AI Learning Management Platform**, implemented with **Java 21 LTS** and **Spring Boot 3.4.3**.
+This document provides a technical specification of the **Tracepath** backend application, implemented with **Java 21 LTS** and **Spring Boot 4.2.0** (Spring Framework `7.1.0`, Spring Security `7.x`, Hibernate ORM `7.4`).
 
 ---
 
@@ -10,7 +10,7 @@ This document provides a technical specification of the backend application powe
 backend-java/src/main/java/com/sohel/ailms/
 ├── AiLearningManagementApplication.java      # Application entry point & configuration bootstrap
 ├── config/                                  # Spring Configuration beans
-│   ├── SecurityConfig.java                  # Spring Security 6 filter chain, RBAC, PasswordEncoder
+│   ├── SecurityConfig.java                  # Spring Security 7 filter chain, RBAC, PasswordEncoder
 │   ├── CorsConfig.java                      # Cross-Origin Resource Sharing policy
 │   └── OpenApiConfig.java                   # OpenAPI 3 / Swagger documentation metadata
 ├── controller/                              # REST API Controllers (Dual routing: /path and /api/path)
@@ -53,8 +53,9 @@ backend-java/src/main/java/com/sohel/ailms/
 │   └── Notification.java, AuditLog.java, PasswordResetToken.java
 ├── dto/                                     # Request & Response Transfer Objects (Jackson snake_case)
 ├── security/                                # Security infrastructure
-│   ├── JwtService.java                      # HMAC-SHA256 token generation & validation
+│   ├── JwtService.java                      # HMAC-SHA256 token generation & validation (JJWT 0.13)
 │   ├── JwtAuthenticationFilter.java         # OncePerRequestFilter for Bearer token extraction
+│   ├── RateLimitFilter.java                 # Sliding-window request rate limiter
 │   ├── CustomUserDetails.java               # Spring Security UserDetails adapter
 │   └── CustomUserDetailsService.java        # UserDetailsService bridge
 ├── exception/                               # Error handling
@@ -105,5 +106,5 @@ graph TD
     Service --> Repository[Spring Data JPA / Hibernate Query Execution]
     Repository --> Database[(Supabase PostgreSQL)]
     Controller --> GlobalExceptionHandler[@ControllerAdvice Error Handling on Exception]
-    Controller --> JacksonSerializer[Jackson Object Mapper - Snake_case DTO Serializer]
+    Controller --> JacksonSerializer[Jackson 3 ObjectMapper - Snake_case DTO Serializer]
 ```

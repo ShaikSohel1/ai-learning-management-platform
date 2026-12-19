@@ -1,6 +1,6 @@
-# 🚀 Backend Migration Guide: Python/FastAPI to Java 21 / Spring Boot 3
+# 🚀 Backend Migration Guide: Python/FastAPI to Java 21 / Spring Boot 4
 
-This document details the architectural migration of the **AI Learning Management Platform** backend from Python/FastAPI to **Java 21 LTS** and **Spring Boot 3.4.3**.
+This document details the architectural migration of the **Tracepath** backend from Python/FastAPI to **Java 21 LTS** and **Spring Boot 4.2.0** (upgraded from 3.4.3).
 
 ---
 
@@ -8,13 +8,13 @@ This document details the architectural migration of the **AI Learning Managemen
 
 | Architectural Concern | Legacy Python Backend | Production Java Backend |
 | :--- | :--- | :--- |
-| **Language & Runtime** | Python 3.10+ / Uvicorn | Java 21 LTS / Embedded Tomcat 10 |
-| **Framework** | FastAPI 0.109+ | Spring Boot 3.4.3 |
-| **Persistence / ORM** | SQLAlchemy 2.0+ (synchronous) | Spring Data JPA / Hibernate 6.6 |
-| **Database Migrations** | Raw SQL scripts (`supabase_setup.sql`) | Flyway Versioned Migrations (`V1__initial_schema.sql`) |
-| **Security & Auth** | Custom OAuth2 Password Bearer / PyJWT | Spring Security 6 / Stateless JWT (JJWT 0.12) / RBAC |
+| **Language & Runtime** | Python 3.10+ / Uvicorn | Java 21 LTS / Embedded Tomcat 11 |
+| **Framework** | FastAPI 0.109+ | Spring Boot 4.2.0 (Spring Framework 7.1) |
+| **Persistence / ORM** | SQLAlchemy 2.0+ (synchronous) | Spring Data JPA / Hibernate 7.4 |
+| **Database Migrations** | Raw SQL scripts (`supabase_setup.sql`) | Flyway Versioned Migrations (`V1__initial_schema.sql`, `V2__schema_constraints.sql`) |
+| **Security & Auth** | Custom OAuth2 Password Bearer / PyJWT | Spring Security 7 / Stateless JWT (JJWT 0.13) / RBAC |
 | **Validation** | Pydantic v2 | Jakarta Bean Validation (`@Valid`, `@NotBlank`, etc.) |
-| **API Documentation** | FastAPI Swagger/Redoc | SpringDoc OpenAPI 3.0 / Swagger UI |
+| **API Documentation** | FastAPI Swagger/Redoc | SpringDoc OpenAPI 3 (`3.3.0`) / Swagger UI |
 | **Multi-Provider AI** | Python Requests / Fallback loop | `AiProvider` SPI, `ProviderRegistry`, `LlmManager` Failover Engine |
 | **Enterprise RAG** | ChromaDB / LangChain chunking | `InMemoryCosineVectorStore` with cosine similarity, Apache PDFBox, Apache POI |
 | **Agentic Workflow** | Python loop / Dictionary states | `WorkflowEngine`, `AgentManager`, `AgentMemoryStore`, 8 Autonomous Specialized Agents |
@@ -25,12 +25,12 @@ This document details the architectural migration of the **AI Learning Managemen
 
 ## 2. API Compatibility & Routing Strategy
 
-To guarantee that the **React 19 / Vite** frontend functions seamlessly without requiring any breaking changes, the Java backend incorporates **Dual Endpoint Routing**:
+To guarantee that the **React 18 / Vite 5 / Tailwind CSS v4** frontend functions seamlessly without requiring any breaking changes, the Java backend incorporates **Dual Endpoint Routing**:
 
 Every `@RestController` is annotated with both root and `/api` prefixes:
 - `@RequestMapping({"/auth", "/api/auth"})`
 - `@RequestMapping({"/courses", "/api/courses"})`
-- `@RequestMapping({"/enrollment", "/api/enrollment"})`
+- `@RequestMapping({"/enrollments", "/api/enrollments"})`
 - `@RequestMapping({"/ai", "/api/ai"})`
 - `@RequestMapping({"/agents", "/api/agents"})`
 - `@RequestMapping({"/knowledge", "/api/knowledge"})`

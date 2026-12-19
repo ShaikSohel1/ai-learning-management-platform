@@ -1,6 +1,6 @@
-# Contributing to AI LMS
+# Contributing to Tracepath
 
-First off, thank you for considering contributing to the **AI Learning Management Platform**! We welcome contributions from developers of all skill levels, whether you are fixing a bug, adding a feature, or improving documentation.
+First off, thank you for considering contributing to **Tracepath**! We welcome contributions from developers of all skill levels, whether you are fixing a bug, adding a feature, or improving documentation.
 
 ---
 
@@ -27,7 +27,7 @@ Please refer to the [Deployment Guide](../DEPLOYMENT.md) for full instructions o
 
 ## 💻 Coding Standards
 
-### Backend (Java 21 / Spring Boot 3)
+### Backend (Java 21 / Spring Boot 4.2)
 - **Language Level**: Use Java 21 LTS features (records, pattern matching, switch expressions) where appropriate.
 - **Layered Architecture**: Adhere strictly to the `controller` $\rightarrow$ `service` $\rightarrow$ `repository` layering. Never access repositories directly from controllers.
 - **Validation**: Use Jakarta Bean Validation annotations (`@Valid`, `@NotBlank`, `@Size`, etc.) in request DTOs.
@@ -38,9 +38,9 @@ Please refer to the [Deployment Guide](../DEPLOYMENT.md) for full instructions o
   ```
 - **Formatting**: Follow standard Google Java Style guide conventions. Ensure all public APIs have concise Javadoc.
 
-### Frontend (React 19 / Vite)
+### Frontend (React 18 / Vite 5 / Tailwind CSS v4)
 - **Components**: Use Functional Components and React Hooks exclusively. No Class Components.
-- **Styling**: Use TailwindCSS utility classes. Avoid creating custom CSS files unless strictly necessary for animations.
+- **Styling**: Use Tailwind CSS utility classes exclusively (plus semantic `--th-*` tokens in `src/index.css`). Do not add separate component `.css` files or inline style overrides for theme colors.
 - **State Management**: Use React Context and custom hooks (`useAuth`, etc.) with sensible defaults.
 
 ---

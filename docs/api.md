@@ -1,6 +1,6 @@
 # REST API Documentation
 
-The backend of the AI Learning Management Platform is powered by **Spring Boot 3**, offering fully typed, auto-documented REST endpoints via SpringDoc OpenAPI 3.
+The backend of **Tracepath** is powered by **Spring Boot 4.2.0**, offering auto-documented REST endpoints via SpringDoc OpenAPI 3 (`3.3.0`).
 
 > [!TIP]
 > **Swagger UI**: When running the backend locally, navigate to `http://localhost:8000/swagger-ui.html` to view the interactive Swagger UI and test endpoints directly from the browser.

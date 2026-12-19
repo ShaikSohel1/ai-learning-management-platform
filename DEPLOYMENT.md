@@ -1,6 +1,6 @@
 # Production Deployment Guide
 
-This guide details the step-by-step instructions for deploying the **AI Learning Management Platform** to production environments, including **Spring Boot 3 / Java 21 Backend** (Docker / Render / Railway / Cloud VM), **Vercel** (React Frontend), **Supabase** (PostgreSQL Database), and the AI orchestration layer.
+This guide details the step-by-step instructions for deploying **Tracepath** to production environments, including the **Spring Boot 4.2.0 / Java 21 Backend** (Docker / Render / Railway / Cloud VM), **Vercel** (React + Tailwind CSS v4 Frontend), **Supabase / Neon** (PostgreSQL Database), and the AI orchestration layer.
 
 ---
 
@@ -8,11 +8,11 @@ This guide details the step-by-step instructions for deploying the **AI Learning
 
 ```mermaid
 graph TD
-    Client[Users / Browsers] -->|HTTPS| Vercel[Vercel Frontend - React 18 / Vite]
-    Vercel -->|HTTPS REST API| Backend[Spring Boot 3 API Service - Java 21 LTS]
+    Client[Users / Browsers] -->|HTTPS| Vercel[Vercel Frontend - React 18 / Vite 5 / Tailwind CSS v4]
+    Vercel -->|HTTPS REST API| Backend[Spring Boot 4.2 API Service - Java 21 LTS]
 
     subgraph Backend Cloud Instance
-        Backend --> SecurityFilter[Spring Security 6 / Stateless JWT]
+        Backend --> SecurityFilter[Spring Security 7 / Stateless JWT]
         Backend --> LLMManager[LlmManager Orchestrator]
         Backend --> VectorStore[VectorStoreService - Cosine Similarity]
         Backend --> Flyway[Flyway Database Migrations]

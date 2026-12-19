@@ -1,6 +1,6 @@
 # Cloud Deployment & Infrastructure Guide
 
-This document provides deployment guidelines for deploying the **AI Learning Management Platform** to production cloud environments (**Docker**, **Render**, **Railway**, **Vercel**, **Supabase**).
+This document provides deployment guidelines for deploying **Tracepath** to production cloud environments (**Docker**, **Render**, **Railway**, **Vercel**, **Supabase**, **Neon**).
 
 ---
 
@@ -8,8 +8,8 @@ This document provides deployment guidelines for deploying the **AI Learning Man
 
 ```mermaid
 graph TD
-    Client[Web Browsers] -->|HTTPS| Vercel[Vercel Frontend - React 19 / Vite]
-    Vercel -->|HTTPS REST| SpringBoot[Spring Boot 3 Container - Java 21 LTS]
+    Client[Web Browsers] -->|HTTPS| Vercel[Vercel Frontend - React 18 / Vite 5 / Tailwind CSS v4]
+    Vercel -->|HTTPS REST| SpringBoot[Spring Boot 4.2 Container - Java 21 LTS]
 
     subgraph Backend Cloud Instance
         SpringBoot --> LLMManager[LlmManager Orchestrator]
@@ -35,18 +35,18 @@ Ensure all variables are populated in your production environment settings:
 SPRING_PROFILES_ACTIVE=prod
 SERVER_PORT=8000
 
-# Database Configuration (Supabase PostgreSQL JDBC)
-SPRING_DATASOURCE_URL=jdbc:postgresql://db.[REF].supabase.co:5432/postgres?sslmode=require
-SPRING_DATASOURCE_USERNAME=postgres
-SPRING_DATASOURCE_PASSWORD=[YOUR_PASSWORD]
+# Database Configuration (Supabase / Neon PostgreSQL JDBC)
+DATABASE_URL=jdbc:postgresql://db.[REF].supabase.co:5432/postgres?sslmode=require
+DATABASE_USERNAME=postgres
+DATABASE_PASSWORD=[YOUR_PASSWORD]
 
 # JWT Authentication
 JWT_SECRET=[64_BYTE_RANDOM_HEX_KEY]
-JWT_EXPIRATION=86400000
+ACCESS_TOKEN_EXPIRE_MINUTES=1440
 
 # Multi-Provider AI Configuration
-AI_PRIMARY_PROVIDER=groq
-AI_FALLBACK_PROVIDERS=gemini,openrouter
+PRIMARY_PROVIDER=groq
+FALLBACK_PROVIDERS=gemini,openrouter
 
 GROQ_API_KEY=gsk_...
 GEMINI_API_KEY=AIzaSy...
