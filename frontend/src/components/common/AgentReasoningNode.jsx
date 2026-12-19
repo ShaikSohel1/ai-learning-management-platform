@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Bot, ChevronDown, ChevronUp, Wrench, Clock, ShieldCheck, Cpu } from "lucide-react";
+import { Bot, ChevronRight, Wrench, Clock, ShieldCheck } from "lucide-react";
 import Badge from "./Badge";
 
 export function AgentReasoningNode({ step, stepIndex }) {
@@ -8,105 +8,61 @@ export function AgentReasoningNode({ step, stepIndex }) {
   if (!step) return null;
 
   return (
-    <div
-      style={{
-        background: "var(--bg-surface)",
-        border: "1px solid var(--border-color)",
-        borderRadius: "var(--radius-md)",
-        padding: "16px 20px",
-        marginBottom: "12px",
-        boxShadow: "var(--shadow-sm)",
-        transition: "all 0.2s ease",
-      }}
-    >
-      {/* Node Header */}
-      <div
+    <div className="mb-2.5 rounded-2xl border border-hairline bg-surface px-4 py-3.5">
+      <button
+        type="button"
         onClick={() => setCollapsed(!collapsed)}
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          cursor: "pointer",
-          userSelect: "none",
-        }}
+        aria-expanded={!collapsed}
+        className="flex w-full cursor-pointer items-center justify-between text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/25"
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <div
-            style={{
-              width: "34px",
-              height: "34px",
-              borderRadius: "var(--radius-sm)",
-              background: "var(--color-primary-light)",
-              color: "var(--color-primary)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontWeight: 700,
-              fontSize: "0.9rem",
-            }}
-          >
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-hairline bg-elevated font-mono text-xs font-semibold text-accent-label tabular-nums">
             {stepIndex + 1}
           </div>
 
           <div>
-            <h4 style={{ fontSize: "0.98rem", fontWeight: 700, color: "var(--text-primary)", display: "flex", alignItems: "center", gap: "6px" }}>
-              <Bot size={16} color="var(--color-primary)" />
+            <h4 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+              <Bot size={14} className="text-accent" />
               {step.agent_name || "Specialized Agent"}
             </h4>
-            <span style={{ fontSize: "0.78rem", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "8px", marginTop: "2px" }}>
-              <span><Clock size={11} style={{ display: "inline", marginRight: "3px" }} />{step.execution_time_ms || 120} ms</span>
+            <span className="mt-0.5 flex items-center gap-2 font-mono text-xs text-ink-muted tabular-nums">
+              <span className="inline-flex items-center gap-1">
+                <Clock size={11} />
+                {step.execution_time_ms || 120}ms
+              </span>
               <span>•</span>
-              <span><ShieldCheck size={11} style={{ display: "inline", marginRight: "3px" }} />{step.confidence_score || 95}% Confidence</span>
+              <span className="inline-flex items-center gap-1">
+                <ShieldCheck size={11} />
+                {step.confidence_score || 95}% Confidence
+              </span>
             </span>
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <Badge variant={step.confidence_score >= 90 ? "success" : "purple"}>
-            {step.confidence_score >= 90 ? "Verified" : "Processing"}
+        <div className="flex items-center gap-2.5">
+          <Badge variant={step.confidence_score >= 90 ? "verified" : "glow"}>
+            {step.confidence_score >= 90 ? "Verified" : "Active"}
           </Badge>
-          <button
-            style={{
-              background: "none",
-              border: "none",
-              color: "var(--text-muted)",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-            }}
-          >
-            {collapsed ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
-          </button>
+          <ChevronRight
+            size={16}
+            className={`text-ink-muted transition-transform duration-150 ${
+              collapsed ? "" : "rotate-90"
+            }`}
+          />
         </div>
-      </div>
+      </button>
 
-      {/* Node Body Details */}
       {!collapsed && (
-        <div style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid var(--border-color)" }}>
-          <p style={{ fontSize: "0.92rem", color: "var(--text-secondary)", lineHeight: 1.5, marginBottom: "10px" }}>
+        <div className="mt-3 border-t border-hairline pt-3">
+          <p className="mb-2 text-sm leading-relaxed text-ink-secondary">
             {step.reasoning}
           </p>
 
-          {/* Tool Calls Execution Badge */}
           {step.tool_calls && step.tool_calls.length > 0 && (
-            <div
-              style={{
-                marginTop: "10px",
-                padding: "10px 14px",
-                borderRadius: "var(--radius-sm)",
-                background: "rgba(16, 185, 129, 0.08)",
-                border: "1px solid rgba(16, 185, 129, 0.2)",
-                fontSize: "0.82rem",
-                color: "var(--color-success)",
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-              }}
-            >
-              <Wrench size={15} />
+            <div className="mt-2 flex items-center gap-2 rounded-lg border border-emerald/25 bg-emerald/10 px-3 py-2 font-mono text-xs text-emerald">
+              <Wrench size={14} className="shrink-0" />
               <div>
-                <strong>Tools Executed:</strong>{" "}
-                {step.tool_calls.map((t) => t.tool_name || t).join(", ")}
+                <strong>Tools:</strong> {step.tool_calls.map((t) => t.tool_name || t).join(", ")}
               </div>
             </div>
           )}

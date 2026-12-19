@@ -3,45 +3,23 @@ import Button from "./Button";
 
 export function EmptyState({ icon: Icon, title, description, actionLabel, onAction }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "48px 24px",
-        textAlign: "center",
-        borderRadius: "var(--radius-lg)",
-        background: "var(--bg-surface)",
-        border: "1px dashed var(--border-color)",
-      }}
-    >
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-hairline-hover bg-surface px-6 py-12 text-center">
       {Icon && (
-        <div
-          style={{
-            width: "56px",
-            height: "56px",
-            borderRadius: "50%",
-            background: "var(--color-primary-light)",
-            color: "var(--color-primary)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            marginBottom: "16px",
-          }}
-        >
-          <Icon size={28} />
+        <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl border border-hairline bg-elevated text-accent">
+          <Icon size={22} />
         </div>
       )}
-      <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--text-primary)" }}>{title}</h3>
+      <h3 className="text-base font-semibold text-ink">{title}</h3>
       {description && (
-        <p style={{ fontSize: "0.88rem", color: "var(--text-secondary)", maxWidth: "420px", marginTop: "6px" }}>
+        <p className="mt-1.5 max-w-[420px] text-sm text-ink-secondary">
           {description}
         </p>
       )}
       {actionLabel && onAction && (
-        <div style={{ marginTop: "20px" }}>
-          <Button onClick={onAction}>{actionLabel}</Button>
+        <div className="mt-4">
+          <Button variant="primary" onClick={onAction}>
+            {actionLabel}
+          </Button>
         </div>
       )}
     </div>

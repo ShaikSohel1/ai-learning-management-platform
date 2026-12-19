@@ -1,69 +1,60 @@
 import React, { useState, useEffect } from "react";
 import {
-  Sparkles,
   Bot,
   MessageSquare,
-  Send,
   Cpu,
-  CheckCircle2,
-  Clock,
-  Wrench,
   Zap,
-  Terminal,
-  Copy,
-  Download,
-  Trash2,
-  ShieldCheck,
-  PlayCircle,
   FileSpreadsheet,
   CalendarCheck,
+  Terminal,
+  CheckCircle2,
 } from "lucide-react";
 
-import AppLayout from "../components/AppLayout";
+import PageHeader from "../components/common/PageHeader";
 import Card from "../components/common/Card";
 import Button from "../components/common/Button";
 import Badge from "../components/common/Badge";
 import MarkdownRenderer from "../components/common/MarkdownRenderer";
 import AgentReasoningNode from "../components/common/AgentReasoningNode";
+import { PixelWord } from "../components/common/PixelText";
+import ChatPanel from "../components/common/ChatPanel";
+import DotMatrixBackdrop from "../components/DotMatrixBackdrop";
 import { extractApiError } from "../services/api";
 import agentService from "../services/agentService";
 import enrollmentService from "../services/enrollmentService";
 import systemService from "../services/systemService";
-import "../styles/aiAssistant.css";
 
 const chatSuggestions = [
   "Explain Python async/await principles",
-  "Design a PostgreSQL database schema for LMS",
+  "Design a PostgreSQL schema for courses & quizzes",
   "Summarize key enterprise leave policies",
-  "How to implement JWT authentication in FastAPI?",
+  "How to implement JWT authentication in Spring Boot?",
 ];
 
 function AIAssistant() {
-  const [activeTab, setActiveTab] = useState("agents");
+  const [mobilePane, setMobilePane] = useState("agents");
   const [systemInfo, setSystemInfo] = useState({
     provider: "AI Provider",
     model: "Active Model",
     status: "Operational",
   });
 
-
   useEffect(() => {
     systemService.getSystemInfo().then(setSystemInfo).catch(() => {});
   }, []);
 
-  // Agentic Platform State
   const [goalQuery, setGoalQuery] = useState("");
   const [loadingAgent, setLoadingAgent] = useState(false);
   const [agentResponse, setAgentResponse] = useState(null);
   const [agentError, setAgentError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
 
-  // ChatGPT Chat State
   const [chatMessages, setChatMessages] = useState([
     {
       sender: "ai",
-      text: "Hello! I am your Enterprise AI Assistant. How can I assist your career development, technical questions, or policy search today?",
-      timestamp: "10:00 AM",
+      text: "Hello! I am the Tracepath AI Tutor. Ask technical questions, request a personalized study plan, or query grounded workspace knowledge.",
+      thoughtLabel: "Workspace context ready",
+      chips: ["Curriculum · indexed", "Skills · synced"],
     },
   ]);
   const [inputChat, setInputChat] = useState("");
@@ -87,9 +78,7 @@ function AIAssistant() {
       setAgentResponse(res);
     } catch (err) {
       console.error("Agent execution error:", err);
-      setAgentError(
-        extractApiError(err, "Failed to execute agentic workflow.")
-      );
+      setAgentError(extractApiError(err, "Failed to execute agentic workflow."));
     } finally {
       setLoadingAgent(false);
     }
@@ -110,13 +99,25 @@ function AIAssistant() {
     setLoadingChat(true);
 
     try {
-      const res = await agentService.sendAgentChat({
-        message: text.trim(),
-      });
+      const res = await agentService.sendAgentChat({ message: text.trim() });
+
+      const traceDetails =
+        Array.isArray(res?.steps) && res.steps.length > 0
+          ? res.steps
+              .map((s, idx) => `${idx + 1}. ${s.agent_name}: ${s.thought || s.output || "Completed"}`)
+              .join("\n")
+          : undefined;
 
       const aiMsg = {
         sender: "ai",
         text: res?.final_summary || "Workflow completed without a summary response.",
+        thoughtLabel: res?.total_execution_time_ms
+          ? `Analyzed in ${(res.total_execution_time_ms / 1000).toFixed(1)}s`
+          : "Reasoning complete",
+        traceDetails,
+        chips: res?.recommended_action?.course_title
+          ? [`Recommended · ${res.recommended_action.course_title}`]
+          : undefined,
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
       setChatMessages((prev) => [...prev, aiMsg]);
@@ -124,7 +125,7 @@ function AIAssistant() {
       console.error("Chat error:", err);
       const errMsg = {
         sender: "ai",
-        text: `⚠️ ${extractApiError(err, "Unable to reach the AI Assistant right now. Please try again.")}`,
+        text: `${extractApiError(err, "Unable to reach the AI Assistant right now. Please try again.")}`,
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
       setChatMessages((prev) => [...prev, errMsg]);
@@ -149,7 +150,9 @@ function AIAssistant() {
 
     try {
       await enrollmentService.enrollInCourse(action.course_id);
-      setActionSuccess(`Successfully enrolled in "${action.course_title}"! Check your 'My Learning' tab.`);
+      setActionSuccess(
+        `Successfully enrolled in "${action.course_title}"! Check your 'My Learning' tab.`
+      );
     } catch (err) {
       setAgentError(extractApiError(err, "Could not complete course enrollment."));
     }
@@ -178,259 +181,250 @@ function AIAssistant() {
   };
 
   return (
-    <AppLayout>
-      <div className="ai-container">
-        {/* Top Hero Banner */}
-        <div className="ai-hero-banner">
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <Badge variant="glow" icon={Sparkles}>
-                Enterprise Multi-Agent Engine
-              </Badge>
-              <Badge variant="success">{systemService.formatModelName(systemInfo.model)} Active</Badge>
-            </div>
-            <h1>Your Enterprise AI Assistant</h1>
-            <p>
-              Autonomous specialized AI agents collaborating to analyze skills, generate roadmaps, execute tool actions, and verify readiness.
-            </p>
-          </div>
-
-          <div style={{ display: "flex", gap: "10px" }}>
-            <Button
-              variant={activeTab === "agents" ? "glow" : "outline"}
-              icon={Bot}
-              onClick={() => setActiveTab("agents")}
-            >
-              Multi-Agent Engine
+    <div className="flex flex-col gap-5 pb-10">
+      <PageHeader
+        kicker="Multi-Agent Orchestrator"
+        title={
+          <>
+            Your Enterprise <PixelWord text="AI" accentIndices={[0, 1]} /> Workspace
+          </>
+        }
+        badge={
+          <Badge variant="verified">
+            {systemService.formatModelName(systemInfo.model)} Active
+          </Badge>
+        }
+        subtitle="Autonomous specialized agents collaborate to analyze skill gaps, generate career roadmaps, execute enrollments, and answer questions."
+        actions={
+          <>
+            <Button variant="secondary" size="sm" icon={CalendarCheck} onClick={handleExportCalendar}>
+              Export (.ics)
             </Button>
-            <Button
-              variant={activeTab === "chat" ? "glow" : "outline"}
-              icon={MessageSquare}
-              onClick={() => setActiveTab("chat")}
-            >
-              ChatGPT Stream
+            <Button variant="secondary" size="sm" icon={FileSpreadsheet} onClick={handleExportProgressReport}>
+              Export (.csv)
             </Button>
-          </div>
-        </div>
+          </>
+        }
+      />
 
-        {/* Tab 1: Multi-Agent Engine */}
-        {activeTab === "agents" && (
-          <div>
-            <Card style={{ marginBottom: "24px" }}>
-              <h2 style={{ fontSize: "1.15rem", fontWeight: 700, marginBottom: "14px", display: "flex", alignItems: "center", gap: "8px" }}>
-                <Cpu size={20} color="var(--color-primary)" /> State Your Career Goal or Execution Instruction
+      {/* Mobile Split-Pane Switcher */}
+      <div className="flex gap-2 xl:hidden" role="tablist" aria-label="AI Workspace Views">
+        <Button
+          variant={mobilePane === "agents" ? "primary" : "secondary"}
+          size="sm"
+          icon={Bot}
+          onClick={() => setMobilePane("agents")}
+        >
+          Agents &amp; Roadmap
+        </Button>
+        <Button
+          variant={mobilePane === "chat" ? "primary" : "secondary"}
+          size="sm"
+          icon={MessageSquare}
+          onClick={() => setMobilePane("chat")}
+        >
+          AI Tutor Chat
+        </Button>
+      </div>
+
+      {/* Persistent Split-Pane Workspace */}
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,1fr)]">
+        {/* Left Pane: Multi-Agent Workflow & Execution Trace */}
+        <div className={`min-w-0 ${mobilePane !== "agents" ? "hidden xl:block" : "block"}`}>
+          <Card className="mb-5">
+            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="m-0 flex items-center gap-2 text-base font-semibold text-ink">
+                <Cpu size={18} className="text-accent" /> State Career Goal or Execution Prompt
               </h2>
+              <span className="font-mono text-xs text-ink-muted tabular-nums">
+                POST /api/agent/chat
+              </span>
+            </div>
 
-              {actionSuccess && <div className="success-banner">{actionSuccess}</div>}
-              {agentError && <div className="error-banner">{agentError}</div>}
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleRunAgentWorkflow();
-                }}
-              >
-                <div style={{ display: "flex", gap: "12px" }}>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="e.g. 'I want to become a Senior Backend Developer' or 'Enroll me in Python course'"
-                    value={goalQuery}
-                    onChange={(e) => setGoalQuery(e.target.value)}
-                    required
-                  />
-                  <Button type="submit" icon={Cpu} loading={loadingAgent} variant="glow">
-                    Execute Agents
-                  </Button>
-                </div>
-              </form>
-
-              {/* 1-Click Action Preset Toolbar */}
-              <div style={{ marginTop: "20px" }}>
-                <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--text-muted)", display: "block", marginBottom: "8px" }}>
-                  ⚡ 1-Click Action Triggers:
-                </span>
-                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    icon={Zap}
-                    onClick={() => {
-                      setGoalQuery("I want to become a Senior Backend Developer");
-                      handleRunAgentWorkflow("I want to become a Senior Backend Developer");
-                    }}
-                  >
-                    🚀 Senior Backend Goal
-                  </Button>
-
-                  <Button variant="outline" size="sm" icon={CalendarCheck} onClick={handleExportCalendar}>
-                    📅 Export Study Plan (.ics)
-                  </Button>
-
-                  <Button variant="outline" size="sm" icon={FileSpreadsheet} onClick={handleExportProgressReport}>
-                    📊 Export Progress CSV
-                  </Button>
-                </div>
+            {actionSuccess && (
+              <div className="mb-3.5 rounded-lg border border-emerald/25 bg-emerald/10 px-3.5 py-2.5 text-sm font-medium text-emerald">
+                {actionSuccess}
               </div>
+            )}
+            {agentError && (
+              <div className="mb-3.5 rounded-lg border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-sm font-medium text-danger">
+                {agentError}
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleRunAgentWorkflow();
+              }}
+            >
+              <div className="flex flex-wrap gap-2.5">
+                <input
+                  type="text"
+                  placeholder="e.g. 'I want to become a Senior Backend Developer' or 'Enroll me in Python'"
+                  value={goalQuery}
+                  onChange={(e) => setGoalQuery(e.target.value)}
+                  aria-label="Career goal or agent execution prompt"
+                  required
+                  className="min-w-0 flex-1 rounded-lg border border-hairline bg-elevated px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted hover:border-hairline-hover focus:border-ink-tertiary focus:outline-none sm:min-w-[240px]"
+                />
+                <Button type="submit" icon={Cpu} loading={loadingAgent} variant="primary">
+                  Execute Agents
+                </Button>
+              </div>
+            </form>
+
+            <div className="mt-4 border-t border-hairline pt-3.5">
+              <span className="mb-2.5 block font-mono text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
+                Quick Action Triggers
+              </span>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={Zap}
+                  onClick={() => {
+                    setGoalQuery("I want to become a Senior Backend Developer");
+                    handleRunAgentWorkflow("I want to become a Senior Backend Developer");
+                  }}
+                >
+                  Senior Backend Goal
+                </Button>
+
+                <Button variant="secondary" size="sm" icon={CalendarCheck} onClick={handleExportCalendar}>
+                  Export Study Plan (.ics)
+                </Button>
+
+                <Button variant="secondary" size="sm" icon={FileSpreadsheet} onClick={handleExportProgressReport}>
+                  Export Progress CSV
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          {loadingAgent && (
+            <Card className="px-6 py-10 text-center">
+              <div className="mx-auto flex items-center justify-center gap-1.5">
+                <span className="h-2 w-2 animate-bounce rounded-full bg-accent" />
+                <span className="h-2 w-2 animate-bounce rounded-full bg-accent [animation-delay:0.15s]" />
+                <span className="h-2 w-2 animate-bounce rounded-full bg-accent [animation-delay:0.3s]" />
+              </div>
+              <p className="mt-3.5 text-sm font-medium text-ink-secondary">
+                Orchestrator coordinating specialized AI agents (Manager → Skill Analyzer → Roadmap Planner)...
+              </p>
             </Card>
+          )}
 
-            {/* Loading Pulse State */}
-            {loadingAgent && (
-              <Card style={{ textAlign: "center", padding: "44px" }}>
-                <div className="typing-indicator" style={{ justifyContent: "center" }}>
-                  <span /> <span /> <span />
-                </div>
-                <p style={{ marginTop: "14px", color: "var(--text-secondary)", fontWeight: 600 }}>
-                  Agent Orchestrator coordinating specialized AI agents (Manager → Skill Analyzer → Roadmap Planner)...
-                </p>
-              </Card>
-            )}
-
-            {/* Multi-Agent Output Display */}
-            {agentResponse && !loadingAgent && (
-              <div>
-                <Card style={{ marginBottom: "24px" }}>
-                  <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px" }}>
-                    <Bot size={20} color="var(--color-primary)" /> Multi-Agent Execution Pipeline Network
-                  </h3>
-
-                  <div className="pipeline-timeline">
-                    {agentResponse.steps.map((step, idx) => (
-                      <div key={idx} className="pipeline-step">
-                        <div className="pipeline-node">✓</div>
-                        <div className="pipeline-label">{step.agent_name.replace(" Agent", "")}</div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="ai-meta-info-row" style={{ marginBottom: "20px" }}>
-                    <span>{systemService.formatModelName(systemInfo.model)}</span>
-                    <span className="ai-meta-dot-divider">•</span>
-                    <span>{agentResponse.total_execution_time_ms} ms</span>
-                    <span className="ai-meta-dot-divider">•</span>
-                    <span>{agentResponse.overall_confidence}% Confidence</span>
-                    <span className="ai-meta-dot-divider">•</span>
-                    <span>Multi-Agent Orchestrator</span>
-                  </div>
-
-                  <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "16px" }}>
-                    🧠 Collaborative Agent Reasoning Steps ({agentResponse.steps.length})
-                  </h3>
-
-                  <div style={{ display: "flex", flexDirection: "column" }}>
-                    {agentResponse.steps.map((step, idx) => (
-                      <AgentReasoningNode key={idx} step={step} stepIndex={idx} />
-                    ))}
-                  </div>
-
-                  {/* Executive Summary */}
-                  <div style={{ marginTop: "24px", background: "var(--bg-surface-elevated)", padding: "24px", borderRadius: "var(--radius-md)", borderLeft: "4px solid var(--color-primary)", border: "1px solid var(--border-color)" }}>
-                    <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--color-primary)", marginBottom: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
-                      📋 Orchestrator Final Executive Response
-                    </h3>
-                    <MarkdownRenderer content={agentResponse.final_summary} />
-                  </div>
-
-                  {/* Executable Action Box */}
-                  {agentResponse.recommended_action && (
-                    <div className="executable-action-box">
-                      <div>
-                        <div style={{ fontWeight: 700, color: "var(--color-success)", fontSize: "0.95rem" }}>
-                          ⚡ Recommended Action Ready for Execution
-                        </div>
-                        <div style={{ fontSize: "0.88rem", color: "var(--text-secondary)", marginTop: "3px" }}>
-                          {agentResponse.recommended_action.course_title}
-                        </div>
-                      </div>
-
-                      <Button variant="glow" onClick={() => handleExecuteRecommendedAction(agentResponse.recommended_action)}>
-                        {agentResponse.recommended_action.label}
-                      </Button>
-                    </div>
-                  )}
-                </Card>
+          {!agentResponse && !loadingAgent && (
+            <Card className="p-6">
+              <div className="mb-2.5 flex items-center gap-2.5">
+                <Terminal size={16} className="text-accent" />
+                <span className="text-sm font-semibold text-ink">
+                  Multi-Agent Reasoning Pipeline Ready
+                </span>
               </div>
-            )}
-          </div>
-        )}
+              <p className="m-0 text-sm leading-relaxed text-ink-secondary">
+                Enter a learning objective above or trigger a preset to inspect the step-by-step agent reasoning trace, grounded curriculum roadmap, and 1-click course enrollment actions.
+              </p>
+            </Card>
+          )}
 
-        {/* Tab 2: Enterprise ChatGPT Interface */}
-        {activeTab === "chat" && (
-          <div className="chatgpt-layout">
-            <Card style={{ display: "flex", flexDirection: "column", padding: 0, overflow: "hidden", border: "1px solid var(--border-color)" }}>
-              <div className="chatgpt-header">
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <Bot size={22} color="var(--color-primary)" />
-                  <div>
-                    <span style={{ fontWeight: 700, fontSize: "1rem" }}>Enterprise AI Chat Session</span>
-                    <span style={{ fontSize: "0.78rem", color: "var(--text-muted)", display: "block" }}>Powered by {systemInfo.provider} ({systemService.formatModelName(systemInfo.model)})</span>
-                  </div>
-                </div>
-
-                <Badge variant="glow">Multi-turn Memory Active</Badge>
+          {agentResponse && !loadingAgent && (
+            <Card className="mb-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h3 className="m-0 flex items-center gap-2 text-base font-semibold text-ink">
+                  <Bot size={18} className="text-accent" /> Execution Pipeline Network
+                </h3>
+                <Badge variant="verified" icon={CheckCircle2}>
+                  Verified Trace
+                </Badge>
               </div>
 
-              {/* Chat Messages Stream */}
-              <div className="chatgpt-stream">
-                {chatMessages.map((msg, idx) => (
-                  <div key={idx} className={`chat-bubble ${msg.sender === "user" ? "user-bubble" : "ai-bubble"}`}>
-                    <div className="chat-bubble-header">
-                      <span>{msg.sender === "user" ? "You" : `${systemInfo.provider} AI Assistant`}</span>
-                      <span className="chat-timestamp">{msg.timestamp}</span>
-                    </div>
-                    {msg.sender === "user" ? (
-                      <div>{msg.text}</div>
-                    ) : (
-                      <MarkdownRenderer content={msg.text} />
+              <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-elevated px-3.5 py-3">
+                {agentResponse.steps.map((step, idx) => (
+                  <div key={idx} className="flex items-center gap-2 text-xs text-ink">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full border border-emerald/30 bg-emerald/12 font-mono text-[11px] font-bold text-emerald">
+                      ✓
+                    </span>
+                    <span className="font-medium">{step.agent_name.replace(" Agent", "")}</span>
+                    {idx < agentResponse.steps.length - 1 && (
+                      <span className="ml-1 text-ink-tertiary">→</span>
                     )}
                   </div>
                 ))}
-
-                {loadingChat && (
-                  <div className="chat-bubble ai-bubble">
-                    <div className="chat-bubble-header">
-                      <span>{systemInfo.provider} AI Assistant</span>
-                    </div>
-                    <div className="typing-indicator">
-                      <span /> <span /> <span />
-                    </div>
-                  </div>
-                )}
               </div>
 
-              {/* Suggested Prompts Toolbar */}
-              <div className="chat-suggestions">
-                {chatSuggestions.map((s, idx) => (
-                  <button key={idx} className="suggestion-chip" onClick={() => handleSendDirectChat(s)}>
-                    {s}
-                  </button>
+              <div className="mb-5 flex flex-wrap items-center gap-2.5 font-mono text-xs text-ink-muted tabular-nums">
+                <span>{systemService.formatModelName(systemInfo.model)}</span>
+                <span className="text-ink-tertiary">•</span>
+                <span>{agentResponse.total_execution_time_ms} ms</span>
+                <span className="text-ink-tertiary">•</span>
+                <span>{agentResponse.overall_confidence}% confidence</span>
+                <span className="text-ink-tertiary">•</span>
+                <span>Multi-Agent Orchestrator</span>
+              </div>
+
+              <h3 className="mb-3.5 text-sm font-semibold text-ink">
+                Collaborative Reasoning Steps ({agentResponse.steps.length})
+              </h3>
+
+              <div className="flex flex-col">
+                {agentResponse.steps.map((step, idx) => (
+                  <AgentReasoningNode key={idx} step={step} stepIndex={idx} />
                 ))}
               </div>
 
-              {/* Input Form Bar */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleSendDirectChat();
-                }}
-                className="chat-input-bar"
-              >
-                <input
-                  type="text"
-                  placeholder="Ask your AI assistant anything..."
-                  value={inputChat}
-                  onChange={(e) => setInputChat(e.target.value)}
-                />
+              <div className="mt-5 rounded-xl border border-hairline border-l-[3px] border-l-accent bg-elevated p-5">
+                <h3 className="mb-2.5 text-sm font-semibold text-accent-label">
+                  Orchestrator Executive Summary
+                </h3>
+                <MarkdownRenderer content={agentResponse.final_summary} />
+              </div>
 
-                <Button type="submit" icon={Send} loading={loadingChat} variant="glow">
-                  Send
-                </Button>
-              </form>
+              {agentResponse.recommended_action && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald/25 bg-emerald/10 px-4 py-3.5">
+                  <div>
+                    <div className="text-sm font-semibold text-emerald">
+                      Recommended Action Ready
+                    </div>
+                    <div className="mt-0.5 text-sm text-ink-secondary">
+                      {agentResponse.recommended_action.course_title}
+                    </div>
+                  </div>
+
+                  <Button
+                    variant="primary"
+                    onClick={() => handleExecuteRecommendedAction(agentResponse.recommended_action)}
+                  >
+                    {agentResponse.recommended_action.label}
+                  </Button>
+                </div>
+              )}
             </Card>
+          )}
+        </div>
+
+        {/* Right Pane: Persistent AI Tutor Split Chat */}
+        <div className={`min-w-0 ${mobilePane !== "chat" ? "hidden xl:block" : "block"}`}>
+          <div className="relative isolate rounded-2xl p-3 xl:sticky xl:top-[68px]">
+            <DotMatrixBackdrop variant="frame" />
+            <ChatPanel
+              title="AI Tutor"
+              subtitle={systemService.formatModelName(systemInfo.model)}
+              messages={chatMessages}
+              inputValue={inputChat}
+              onInputChange={setInputChat}
+              onSend={handleSendDirectChat}
+              loading={loadingChat}
+              suggestions={chatSuggestions}
+              contextChips={["Skill Gap Engine", "Course Catalog"]}
+              placeholder="Ask about system design, courses, or concepts..."
+              className="relative z-10 min-h-[620px]"
+            />
           </div>
-        )}
+        </div>
       </div>
-    </AppLayout>
+    </div>
   );
 }
 

@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { BrainCircuit, Mail, ArrowLeft, Send } from "lucide-react";
-import Card from "../components/common/Card";
+import { CornerDownLeft } from "lucide-react";
+import AuthLayout from "../components/common/AuthLayout";
+import Input from "../components/common/Input";
 import LoadingButton from "../components/common/LoadingButton";
 import SuccessCard from "../components/common/SuccessCard";
 import ToastNotification from "../components/common/ToastNotification";
 import passwordService from "../services/passwordService";
-import "../styles/login.css";
 
 export function ForgotPassword() {
   const navigate = useNavigate();
@@ -31,92 +31,75 @@ export function ForgotPassword() {
       setToast({ type: "success", message: res.message });
     } catch (err) {
       console.error("Forgot password error:", err);
-      // Security principle: Never reveal if email exists, show generic success
       setSubmitted(true);
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="login-shell">
-      <div className="login-card-wrapper">
-        {submitted ? (
+  if (submitted) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-6 py-12">
+        <div className="w-full max-w-[420px]">
           <SuccessCard
             title="Check Your Email"
             description="If an account exists for this email address, a password reset link has been sent. Please check your inbox and follow the instructions."
-            actionText="Return to Sign In"
-            onAction={() => navigate("/")}
+            actionText="Return to Log in"
+            onAction={() => navigate("/login")}
           />
-        ) : (
-          <Card variant="glass" style={{ padding: "36px" }}>
-            <div style={{ textAlign: "center", marginBottom: "24px" }}>
-              <div className="login-brand-icon">
-                <BrainCircuit size={28} />
-              </div>
-              <h1 style={{ fontSize: "1.6rem", fontWeight: 800, marginTop: "12px", letterSpacing: "-0.02em" }}>
-                Reset Your Password
-              </h1>
-              <p style={{ fontSize: "0.88rem", color: "var(--text-muted)", marginTop: "4px" }}>
-                Enter your work email address and we'll send you a password recovery link.
-              </p>
-            </div>
-
-            <ToastNotification
-              message={toast?.message}
-              type={toast?.type}
-              onClose={() => setToast(null)}
-            />
-
-            <form onSubmit={handleSubmit}>
-              <div className="login-input-group">
-                <label htmlFor="email">Email Address</label>
-                <div className="login-input-box">
-                  <Mail size={18} color="var(--text-muted)" />
-                  <input
-                    id="email"
-                    type="email"
-                    placeholder="jane@company.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <LoadingButton
-                type="submit"
-                icon={Send}
-                variant="glow"
-                style={{ width: "100%", marginTop: "20px" }}
-                loading={loading}
-                loadingText="Sending Link..."
-              >
-                Send Reset Link
-              </LoadingButton>
-            </form>
-
-            <div style={{ marginTop: "24px", textAlign: "center" }}>
-              <Link
-                to="/"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  fontSize: "0.88rem",
-                  color: "var(--text-muted)",
-                  textDecoration: "none",
-                  fontWeight: 500,
-                  transition: "color 0.2s ease",
-                }}
-              >
-                <ArrowLeft size={16} /> Back to Sign In
-              </Link>
-            </div>
-          </Card>
-        )}
+        </div>
       </div>
-    </div>
+    );
+  }
+
+  return (
+    <AuthLayout
+      title="Reset your password"
+      subtitle="Enter your work email and we'll send a recovery link."
+      footer={
+        <Link
+          to="/login"
+          className="font-medium text-accent-label no-underline transition-opacity hover:opacity-80"
+        >
+          ← Back to Log in
+        </Link>
+      }
+    >
+      <ToastNotification
+        message={toast?.message}
+        type={toast?.type}
+        onClose={() => setToast(null)}
+      />
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <Input
+          id="email"
+          label="Email"
+          type="email"
+          placeholder="jane@company.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+
+        <div className="mt-2 flex justify-center">
+          <LoadingButton
+            type="submit"
+            variant="primary"
+            className="px-6"
+            loading={loading}
+            loadingText="Sending link..."
+          >
+            <span>Send reset link</span>
+            {!loading && (
+              <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-white/15 text-white dark:bg-zinc-200 dark:text-zinc-900">
+                <CornerDownLeft size={10} />
+              </span>
+            )}
+          </LoadingButton>
+        </div>
+      </form>
+    </AuthLayout>
   );
 }
 

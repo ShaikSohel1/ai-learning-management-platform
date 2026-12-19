@@ -5,33 +5,19 @@ import Card from "./Card";
 
 export function SuccessCard({ title, description, actionText = "Back to Sign In", onAction }) {
   return (
-    <Card variant="glass" style={{ padding: "36px", textAlign: "center" }}>
-      <div
-        style={{
-          width: "56px",
-          height: "56px",
-          borderRadius: "50%",
-          background: "rgba(16, 185, 129, 0.15)",
-          border: "1px solid rgba(16, 185, 129, 0.3)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          margin: "0 auto 20px auto",
-        }}
-      >
-        <CheckCircle2 size={32} color="#10B981" />
+    <Card variant="default" className="p-6 text-center">
+      <div className="mx-auto mb-4 flex h-13 w-13 items-center justify-center rounded-full border border-emerald/25 bg-emerald/10">
+        <CheckCircle2 size={26} className="text-emerald" />
       </div>
 
-      <h2 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: "10px", color: "var(--text-primary)" }}>
-        {title}
-      </h2>
+      <h2 className="mb-2.5 text-[1.4rem] font-semibold text-ink">{title}</h2>
 
-      <p style={{ fontSize: "0.92rem", color: "var(--text-muted)", marginBottom: "24px", lineHeight: "1.5" }}>
+      <p className="mb-5 text-sm leading-relaxed text-ink-secondary">
         {description}
       </p>
 
       {onAction && (
-        <Button variant="glow" icon={ArrowRight} onClick={onAction} style={{ width: "100%" }}>
+        <Button variant="primary" icon={ArrowRight} onClick={onAction} className="w-full">
           {actionText}
         </Button>
       )}

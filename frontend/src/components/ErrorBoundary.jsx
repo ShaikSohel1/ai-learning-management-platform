@@ -29,63 +29,26 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div
-          style={{
-            minHeight: "100vh",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "24px",
-            background: "var(--bg-app, #F8FAFC)",
-            color: "var(--text-primary, #0F172A)",
-          }}
-        >
-          <div
-            style={{
-              maxWidth: "480px",
-              width: "100%",
-              background: "var(--bg-surface, #FFFFFF)",
-              border: "1px solid var(--border-color, #E2E8F0)",
-              borderRadius: "16px",
-              padding: "32px",
-              textAlign: "center",
-              boxShadow: "0 10px 25px rgba(15, 23, 42, 0.08)",
-            }}
-          >
-            <h1 style={{ fontSize: "1.4rem", fontWeight: 800, marginBottom: "10px" }}>
+        <div className="flex min-h-screen items-center justify-center bg-canvas p-6 text-ink">
+          <div className="w-full max-w-[460px] rounded-2xl border border-hairline bg-surface p-6 text-center">
+            <h1 className="mb-2.5 text-[1.35rem] font-semibold text-ink">
               Something went wrong
             </h1>
-            <p style={{ color: "var(--text-secondary, #475569)", fontSize: "0.92rem", marginBottom: "22px", lineHeight: 1.5 }}>
+            <p className="mb-5 text-sm leading-relaxed text-ink-secondary">
               {this.state.errorMessage}
             </p>
-            <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
+            <div className="flex flex-wrap justify-center gap-3">
               <button
                 type="button"
                 onClick={this.handleGoHome}
-                style={{
-                  padding: "10px 18px",
-                  borderRadius: "8px",
-                  border: "1px solid var(--border-color, #E2E8F0)",
-                  background: "var(--bg-surface, #FFFFFF)",
-                  color: "var(--text-primary, #0F172A)",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
+                className="cursor-pointer rounded-lg border border-hairline bg-elevated px-4 py-2 text-sm font-medium text-ink hover:border-hairline-hover"
               >
                 Go to Dashboard
               </button>
               <button
                 type="button"
                 onClick={this.handleReload}
-                style={{
-                  padding: "10px 18px",
-                  borderRadius: "8px",
-                  border: "none",
-                  background: "var(--color-primary, #EA580C)",
-                  color: "#FFFFFF",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
+                className="cursor-pointer rounded-lg bg-zinc-950 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 Reload Page
               </button>

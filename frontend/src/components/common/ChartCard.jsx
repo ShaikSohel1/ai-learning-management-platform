@@ -1,18 +1,31 @@
 import React from "react";
+import { CheckCircle2 } from "lucide-react";
 import Card from "./Card";
+import Badge from "./Badge";
 
-export function ChartCard({ title, subtitle, children, action }) {
+export function ChartCard({ title, subtitle, children, action, verifiedLabel }) {
   return (
     <Card>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+      <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--text-primary)" }}>{title}</h3>
-          {subtitle && <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginTop: "2px" }}>{subtitle}</p>}
+          <h3 className="text-[0.94rem] font-semibold tracking-[-0.01em] text-ink">
+            {title}
+          </h3>
+          {subtitle && (
+            <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>
+          )}
         </div>
-        {action && <div>{action}</div>}
+        <div className="flex items-center gap-2">
+          {verifiedLabel && (
+            <Badge variant="verified" icon={CheckCircle2}>
+              {verifiedLabel}
+            </Badge>
+          )}
+          {action}
+        </div>
       </div>
 
-      <div style={{ width: "100%", height: "260px" }}>{children}</div>
+      <div className="h-[220px] w-full min-w-0 overflow-hidden">{children}</div>
     </Card>
   );
 }

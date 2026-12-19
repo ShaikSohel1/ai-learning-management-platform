@@ -1,64 +1,33 @@
 import React from "react";
 import { motion } from "framer-motion";
 
+const VARIANT_CLASSES = {
+  default: "bg-surface border border-hairline",
+  hero: "bg-surface border border-hairline-active",
+  glow: "bg-surface border border-hairline-active",
+  glass: "bg-surface/90 backdrop-blur-md border border-hairline",
+  elevated: "bg-elevated border border-hairline",
+  outline: "bg-transparent border border-dashed border-hairline-hover",
+};
+
 export function Card({
   children,
   className = "",
-  style = {},
   onClick,
-  variant = "default", // 'default' | 'glass' | 'hero' | 'glow' | 'outline'
-  hoverEffect = true,
+  variant = "default",
+  hoverEffect = false,
 }) {
-  const getVariantStyles = () => {
-    switch (variant) {
-      case "hero":
-        return {
-          background: "var(--bg-surface)",
-          border: "1px solid var(--border-color-active)",
-          boxShadow: "var(--shadow-surface)",
-        };
-      case "glow":
-        return {
-          background: "var(--bg-surface)",
-          border: "1px solid var(--border-color-active)",
-          boxShadow: "var(--shadow-glow)",
-        };
-      case "glass":
-        return {
-          background: "rgba(255, 255, 255, 0.85)",
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)",
-          border: "1px solid var(--border-color)",
-          boxShadow: "var(--shadow-sm)",
-        };
-
-      case "outline":
-        return {
-          background: "transparent",
-          border: "1px dashed var(--border-color-hover)",
-        };
-      default:
-        return {
-          background: "var(--bg-surface)",
-          border: "1px solid var(--border-color)",
-          boxShadow: "var(--shadow-sm)",
-        };
-    }
-  };
+  const variantClass = VARIANT_CLASSES[variant] || VARIANT_CLASSES.default;
 
   return (
     <motion.div
-      whileHover={hoverEffect ? { y: -2, transition: { duration: 0.3, ease: [0.61, 1, 0.88, 1] } } : {}}
+      whileHover={
+        hoverEffect ? { y: -1, transition: { duration: 0.15 } } : undefined
+      }
       onClick={onClick}
-      className={`ui-card-container ${className}`}
-      style={{
-        borderRadius: "var(--radius-sm)",
-        padding: "24px",
-        cursor: onClick ? "pointer" : "default",
-        color: "var(--text-primary)",
-        ...getVariantStyles(),
-        ...style,
-      }}
+      className={`min-w-0 rounded-2xl p-4 text-ink transition-colors duration-150 ${
+        hoverEffect ? "hover:border-hairline-hover" : ""
+      } ${variantClass} ${onClick ? "cursor-pointer" : "cursor-default"} ${className}`}
     >
       {children}
     </motion.div>

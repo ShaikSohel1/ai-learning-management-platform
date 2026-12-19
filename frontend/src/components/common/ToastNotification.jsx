@@ -1,6 +1,12 @@
 import React, { useEffect } from "react";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 
+const TONE_MAP = {
+  success: "bg-emerald/10 border-emerald/25",
+  error: "bg-danger/10 border-danger/25",
+  info: "bg-info/10 border-info/25",
+};
+
 export function ToastNotification({ message, type = "success", onClose, duration = 5000 }) {
   useEffect(() => {
     if (!message) return;
@@ -13,43 +19,20 @@ export function ToastNotification({ message, type = "success", onClose, duration
   if (!message) return null;
 
   const icons = {
-    success: <CheckCircle2 size={18} color="#10B981" />,
-    error: <AlertCircle size={18} color="#EF4444" />,
-    info: <Info size={18} color="#3B82F6" />,
+    success: <CheckCircle2 size={16} className="shrink-0 text-emerald" />,
+    error: <AlertCircle size={16} className="shrink-0 text-danger" />,
+    info: <Info size={16} className="shrink-0 text-info" />,
   };
 
-  const bgColors = {
-    success: "rgba(16, 185, 129, 0.12)",
-    error: "rgba(239, 68, 68, 0.12)",
-    info: "rgba(59, 130, 246, 0.12)",
-  };
-
-  const borderColors = {
-    success: "rgba(16, 185, 129, 0.3)",
-    error: "rgba(239, 68, 68, 0.3)",
-    info: "rgba(59, 130, 246, 0.3)",
-  };
+  const toneClass = TONE_MAP[type] || TONE_MAP.info;
 
   return (
     <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: "12px",
-        padding: "12px 16px",
-        borderRadius: "10px",
-        background: bgColors[type] || bgColors.info,
-        border: `1px solid ${borderColors[type] || borderColors.info}`,
-        backdropFilter: "blur(8px)",
-        color: "var(--text-primary, #0F172A)",
-        fontSize: "0.88rem",
-        boxShadow: "0 8px 20px rgba(0,0,0,0.12)",
-        marginBottom: "16px",
-        animation: "fadeIn 0.3s ease-out",
-      }}
+      role="status"
+      aria-live="polite"
+      className={`mb-4 flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-sm text-ink ${toneClass}`}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+      <div className="flex items-center gap-2.5">
         {icons[type] || icons.info}
         <span>{message}</span>
       </div>
@@ -58,17 +41,9 @@ export function ToastNotification({ message, type = "success", onClose, duration
           onClick={onClose}
           type="button"
           aria-label="Dismiss notification"
-          style={{
-            background: "transparent",
-            border: "none",
-            color: "var(--text-muted, #94A3B8)",
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            padding: "2px",
-          }}
+          className="flex cursor-pointer items-center rounded p-0.5 text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/25"
         >
-          <X size={16} />
+          <X size={15} />
         </button>
       )}
     </div>

@@ -9,15 +9,7 @@ function ProtectedRoute({ children, allowedRoles }) {
       <div
         role="status"
         aria-live="polite"
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          height: "100vh",
-          fontSize: "1.1rem",
-          fontWeight: 600,
-          color: "var(--text-secondary)",
-        }}
+        className="flex h-screen items-center justify-center bg-canvas font-mono text-[0.95rem] font-medium text-ink-secondary"
       >
         Loading workspace...
       </div>
@@ -25,7 +17,7 @@ function ProtectedRoute({ children, allowedRoles }) {
   }
 
   if (!token) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/login" replace />;
   }
 
   if (allowedRoles && allowedRoles.length > 0 && user) {

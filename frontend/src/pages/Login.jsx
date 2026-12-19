@@ -1,16 +1,17 @@
-import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { BrainCircuit, Mail, Lock, User, Briefcase, Sparkles, LogIn, UserPlus } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
+import { CornerDownLeft, Sparkles } from "lucide-react";
 import useAuth from "../hooks/useAuth";
 import { extractApiError } from "../services/api";
-import Card from "../components/common/Card";
+import AuthLayout from "../components/common/AuthLayout";
 import Button from "../components/common/Button";
-import Badge from "../components/common/Badge";
+import Input from "../components/common/Input";
+import PasswordInput from "../components/common/PasswordInput";
 import ToastNotification from "../components/common/ToastNotification";
-import "../styles/login.css";
 
 function Login() {
-  const [isRegister, setIsRegister] = useState(false);
+  const [searchParams] = useSearchParams();
+  const [isRegister, setIsRegister] = useState(searchParams.get("mode") === "register");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -22,6 +23,10 @@ function Login() {
 
   const { login, register } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setIsRegister(searchParams.get("mode") === "register");
+  }, [searchParams]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -46,154 +51,144 @@ function Login() {
   };
 
   return (
-    <div className="login-shell">
-      <div className="login-card-wrapper">
-        <Card variant="glass" style={{ padding: "36px" }}>
-          {/* Logo & Brand */}
-          <div style={{ textAlign: "center", marginBottom: "24px" }}>
-            <div className="login-brand-icon">
-              <BrainCircuit size={28} />
-            </div>
-            <div style={{ marginTop: "12px" }}>
-              <Badge variant="glow" icon={Sparkles}>
-                Enterprise AI SaaS Edition
-              </Badge>
-            </div>
-            <h1 style={{ fontSize: "1.75rem", fontWeight: 800, marginTop: "10px", letterSpacing: "-0.02em" }}>
-              AI Learning Platform
-            </h1>
-            <p style={{ fontSize: "0.88rem", color: "var(--text-muted)", marginTop: "4px" }}>
-              Sign in to access your enterprise AI workspace
-            </p>
-          </div>
-
-          {/* Toggle Switch */}
-          <div className="login-toggle-bar">
+    <AuthLayout
+      title={isRegister ? "Create your Tracepath account" : "Log in to Tracepath"}
+      footer={
+        <div className="flex flex-col items-center gap-2">
+          <div>
+            {isRegister ? "Already have an account? " : "New to Tracepath? "}
             <button
               type="button"
-              className={`login-toggle-btn ${!isRegister ? "active" : ""}`}
-              onClick={() => setIsRegister(false)}
+              onClick={() => {
+                setError("");
+                setIsRegister(!isRegister);
+              }}
+              className="cursor-pointer font-medium text-accent-label transition-opacity hover:opacity-80"
             >
-              Sign In
-            </button>
-            <button
-              type="button"
-              className={`login-toggle-btn ${isRegister ? "active" : ""}`}
-              onClick={() => setIsRegister(true)}
-            >
-              Register
+              {isRegister ? "Log in instead" : "Create an account"}
             </button>
           </div>
-
-          {successMsg && (
-            <ToastNotification message={successMsg} type="success" onClose={() => setSuccessMsg("")} />
-          )}
-
-          {error && <div className="login-error-banner">{error}</div>}
-
-          <form onSubmit={handleSubmit}>
-            {isRegister && (
-              <>
-                <div className="login-input-group">
-                  <label>Full Name</label>
-                  <div className="login-input-box">
-                    <User size={18} color="var(--text-muted)" />
-                    <input
-                      type="text"
-                      placeholder="Jane Doe"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="login-input-group">
-                  <label>Department</label>
-                  <div className="login-input-box">
-                    <Briefcase size={18} color="var(--text-muted)" />
-                    <input
-                      type="text"
-                      placeholder="Engineering"
-                      value={department}
-                      onChange={(e) => setDepartment(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="login-input-group">
-                  <label>Designation</label>
-                  <div className="login-input-box">
-                    <Briefcase size={18} color="var(--text-muted)" />
-                    <input
-                      type="text"
-                      placeholder="Backend Engineer"
-                      value={designation}
-                      onChange={(e) => setDesignation(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-              </>
-            )}
-
-            <div className="login-input-group">
-              <label>Email Address</label>
-              <div className="login-input-box">
-                <Mail size={18} color="var(--text-muted)" />
-                <input
-                  type="email"
-                  placeholder="jane@company.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="login-input-group">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <label>Password</label>
-                {!isRegister && (
-                  <Link
-                    to="/forgot-password"
-                    style={{
-                      fontSize: "0.80rem",
-                      color: "#60A5FA",
-                      textDecoration: "none",
-                      fontWeight: 500,
-                    }}
-                  >
-                    Forgot Password?
-                  </Link>
-                )}
-              </div>
-              <div className="login-input-box">
-                <Lock size={18} color="var(--text-muted)" />
-                <input
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            <Button
-              type="submit"
-              icon={isRegister ? UserPlus : LogIn}
-              variant="glow"
-              style={{ width: "100%", marginTop: "20px" }}
-              loading={loading}
-            >
-              {isRegister ? "Create Account" : "Sign In to Platform"}
-            </Button>
-          </form>
-        </Card>
+          <Link
+            to="/"
+            className="text-ink-muted no-underline transition-colors hover:text-ink"
+          >
+            Back to overview →
+          </Link>
+        </div>
+      }
+    >
+      <div className="flex justify-center">
+        <button
+          type="button"
+          onClick={() => {
+            setError("");
+            setIsRegister(!isRegister);
+          }}
+          className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-hairline-hover hover:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/25"
+        >
+          <Sparkles size={14} className="text-accent" />
+          {isRegister ? "Sign in with existing account" : "Create a new workspace account"}
+        </button>
       </div>
-    </div>
+
+      <div className="my-6 flex items-center gap-4">
+        <div className="h-px flex-1 bg-hairline" />
+        <span className="text-xs text-ink-muted">or</span>
+        <div className="h-px flex-1 bg-hairline" />
+      </div>
+
+      {successMsg && (
+        <ToastNotification message={successMsg} type="success" onClose={() => setSuccessMsg("")} />
+      )}
+
+      {error && (
+        <div className="mb-4 rounded-lg border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-xs text-danger">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+        {isRegister && (
+          <>
+            <Input
+              id="name"
+              label="Full Name"
+              type="text"
+              placeholder="Jane Doe"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                id="department"
+                label="Department"
+                type="text"
+                placeholder="Engineering"
+                value={department}
+                onChange={(e) => setDepartment(e.target.value)}
+                required
+              />
+              <Input
+                id="designation"
+                label="Designation"
+                type="text"
+                placeholder="Backend Engineer"
+                value={designation}
+                onChange={(e) => setDesignation(e.target.value)}
+                required
+              />
+            </div>
+          </>
+        )}
+
+        <Input
+          id="login-email"
+          label="Email"
+          type="email"
+          placeholder="jane@company.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="login-password" className="text-xs font-medium tracking-wide text-ink-secondary">
+              Password
+            </label>
+            {!isRegister && (
+              <Link
+                to="/forgot-password"
+                className="text-xs font-medium text-accent-label no-underline transition-opacity hover:opacity-80"
+              >
+                Forgot password?
+              </Link>
+            )}
+          </div>
+          <PasswordInput
+            id="login-password"
+            name="password"
+            label=""
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </div>
+
+        <div className="mt-3 flex justify-center">
+          <Button type="submit" variant="primary" loading={loading} className="px-6">
+            <span>{isRegister ? "Create account" : "Continue"}</span>
+            {!loading && (
+              <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-white/15 text-white dark:bg-zinc-200 dark:text-zinc-900">
+                <CornerDownLeft size={10} />
+              </span>
+            )}
+          </Button>
+        </div>
+      </form>
+    </AuthLayout>
   );
 }
 

@@ -1,5 +1,5 @@
 <div align="center">
-  <h1>🚀 AI Learning Management Platform</h1>
+  <h1>Tracepath — AI Learning Platform</h1>
   <p><strong>Enterprise-Grade, Multi-Provider AI-Native Learning & Upskilling Ecosystem</strong></p>
 
   [![Java](https://img.shields.io/badge/Java-21_LTS-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
@@ -16,7 +16,7 @@
 
 ## 📖 Overview
 
-The **AI Learning Management Platform** is a production-grade, enterprise-scale learning management ecosystem designed to accelerate career transformation, automate corporate upskilling, and power intelligent document knowledge retrieval.
+**Tracepath** is a production-grade, enterprise-scale AI learning platform designed to accelerate career transformation, automate corporate upskilling, and power intelligent document knowledge retrieval.
 
 Engineered with **Java 21 LTS** and **Spring Boot 3**, the backend features:
 - **Multi-Provider AI Resilience**: Zero-downtime AI inference with automatic failover across **Groq** (`llama-3.3-70b-versatile`), **Google Gemini** (`gemini-2.0-flash`), and **OpenRouter** (`meta-llama/llama-3.3-70b-instruct`).

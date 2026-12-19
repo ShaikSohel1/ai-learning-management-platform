@@ -1,5 +1,5 @@
 {
-  "name": "frontend",
+  "name": "tracepath",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -19,7 +19,9 @@
     "recharts": "^3.10.1"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^4.7.0",
+    "tailwindcss": "^4.3.5",
     "vite": "^5.4.19"
   },
   "engines": {

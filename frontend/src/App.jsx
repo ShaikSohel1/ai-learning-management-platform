@@ -3,8 +3,11 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import ErrorBoundary from "./components/ErrorBoundary";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AppShell from "./components/AppShell";
 import useAuth from "./hooks/useAuth";
 
+const Landing = lazy(() => import("./pages/Landing"));
+const About = lazy(() => import("./pages/About"));
 const Login = lazy(() => import("./pages/Login"));
 const ForgotPassword = lazy(() =>
   import("./pages/ForgotPassword").then((m) => ({ default: m.ForgotPassword || m.default }))
@@ -25,15 +28,7 @@ function PageLoader() {
     <div
       role="status"
       aria-live="polite"
-      style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        minHeight: "60vh",
-        fontSize: "0.95rem",
-        fontWeight: 600,
-        color: "var(--text-secondary)",
-      }}
+      className="flex min-h-screen items-center justify-center bg-canvas font-mono text-sm text-ink-secondary"
     >
       Loading...
     </div>
@@ -53,8 +48,10 @@ function App() {
     <ErrorBoundary>
       <Suspense fallback={<PageLoader />}>
         <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/about" element={<About />} />
           <Route
-            path="/"
+            path="/login"
             element={
               <PublicAuthRoute>
                 <Login />
@@ -64,59 +61,28 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
 
+          {/* Single unified AppShell for all authenticated workspace routes */}
           <Route
-            path="/dashboard"
             element={
               <ProtectedRoute>
-                <Dashboard />
+                <AppShell />
               </ProtectedRoute>
             }
-          />
-
-          <Route
-            path="/courses"
-            element={
-              <ProtectedRoute>
-                <Courses />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/ai"
-            element={
-              <ProtectedRoute>
-                <AIAssistant />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/my-learning"
-            element={
-              <ProtectedRoute>
-                <MyLearning />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/knowledge"
-            element={
-              <ProtectedRoute>
-                <KnowledgeBase />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute allowedRoles={["ADMIN"]}>
-                <AdminDashboard />
-              </ProtectedRoute>
-            }
-          />
+          >
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/courses" element={<Courses />} />
+            <Route path="/ai" element={<AIAssistant />} />
+            <Route path="/my-learning" element={<MyLearning />} />
+            <Route path="/knowledge" element={<KnowledgeBase />} />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute allowedRoles={["ADMIN"]}>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+          </Route>
 
           <Route path="*" element={<NotFound />} />
         </Routes>

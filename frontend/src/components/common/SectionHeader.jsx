@@ -1,17 +1,39 @@
 import React from "react";
 
-export function SectionHeader({ title, subtitle, action }) {
+export function SectionHeader({
+  kicker,
+  title,
+  subtitle,
+  action,
+  align = "left",
+  className = "",
+}) {
+  const isCentered = align === "center";
+
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "20px" }}>
+    <div
+      className={`mb-6 ${
+        isCentered
+          ? "mx-auto max-w-3xl text-center"
+          : "flex flex-wrap items-end justify-between gap-4"
+      } ${className}`}
+    >
       <div>
-        <h2 className="text-section" style={{ color: "var(--text-primary)" }}>{title}</h2>
+        {kicker && (
+          <span className="mb-2.5 block text-xs font-medium tracking-[0.02em] text-accent-label">
+            {kicker}
+          </span>
+        )}
+        <h2 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+          {title}
+        </h2>
         {subtitle && (
-          <p className="text-body" style={{ color: "var(--text-muted)", marginTop: "4px" }}>
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
             {subtitle}
           </p>
         )}
       </div>
-      {action && <div>{action}</div>}
+      {action && !isCentered && <div>{action}</div>}
     </div>
   );
 }

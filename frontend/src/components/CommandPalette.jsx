@@ -1,6 +1,16 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, BookOpen, Sparkles, Database, LayoutDashboard, Settings, GraduationCap, X, ArrowRight } from "lucide-react";
+import {
+  Search,
+  BookOpen,
+  Sparkles,
+  Database,
+  LayoutDashboard,
+  Settings,
+  GraduationCap,
+  X,
+  ArrowRight,
+} from "lucide-react";
 import useAuth from "../hooks/useAuth";
 
 export function CommandPalette({ isOpen, onClose }) {
@@ -10,16 +20,19 @@ export function CommandPalette({ isOpen, onClose }) {
   const { user } = useAuth();
   const isAdmin = user?.role?.toLowerCase() === "admin";
 
-  const actions = useMemo(() => [
-    { title: "Dashboard Overview", subtitle: "View metrics, streak, and charts", path: "/dashboard", icon: LayoutDashboard, category: "Navigation" },
-    { title: "AI Learning Assistant", subtitle: "Ask multi-agent AI platform", path: "/ai", icon: Sparkles, category: "AI Tools" },
-    { title: "Course Catalog", subtitle: "Browse enterprise courses & labs", path: "/courses", icon: BookOpen, category: "Learning" },
-    { title: "My Learning Workspace", subtitle: "Track progress & certificates", path: "/my-learning", icon: GraduationCap, category: "Learning" },
-    { title: "Knowledge Base (RAG)", subtitle: "Ingest & search vector store", path: "/knowledge", icon: Database, category: "AI Tools" },
-    ...(isAdmin
-      ? [{ title: "Enterprise Admin Panel", subtitle: "Monitor health, API metrics & users", path: "/admin", icon: Settings, category: "Admin" }]
-      : []),
-  ], [isAdmin]);
+  const actions = useMemo(
+    () => [
+      { title: "Dashboard Overview", subtitle: "View metrics, streak, and charts", path: "/dashboard", icon: LayoutDashboard, category: "Navigation" },
+      { title: "AI Learning Assistant", subtitle: "Ask multi-agent AI platform", path: "/ai", icon: Sparkles, category: "AI Tools" },
+      { title: "Course Catalog", subtitle: "Browse enterprise courses & labs", path: "/courses", icon: BookOpen, category: "Learning" },
+      { title: "My Learning Workspace", subtitle: "Track progress & certificates", path: "/my-learning", icon: GraduationCap, category: "Learning" },
+      { title: "Knowledge Base (RAG)", subtitle: "Ingest & search vector store", path: "/knowledge", icon: Database, category: "AI Tools" },
+      ...(isAdmin
+        ? [{ title: "Enterprise Admin Panel", subtitle: "Monitor health, API metrics & users", path: "/admin", icon: Settings, category: "Admin" }]
+        : []),
+    ],
+    [isAdmin]
+  );
 
   const filtered = useMemo(
     () =>
@@ -66,67 +79,40 @@ export function CommandPalette({ isOpen, onClose }) {
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/55 p-5 backdrop-blur-sm"
+      onClick={onClose}
+    >
       <div
-        className="modal-content"
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
         onClick={(e) => e.stopPropagation()}
-        style={{
-          maxWidth: "600px",
-          padding: "0",
-          overflow: "hidden",
-          borderRadius: "var(--radius-lg)",
-          boxShadow: "var(--shadow-lg)",
-          border: "1px solid var(--border-color-active)",
-        }}
+        className="w-full max-w-[600px] overflow-hidden rounded-2xl border border-hairline bg-surface"
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            padding: "16px 20px",
-            borderBottom: "1px solid var(--border-color)",
-            background: "var(--bg-surface)",
-          }}
-        >
-          <Search size={20} color="var(--color-primary)" />
+        <div className="flex items-center gap-3 border-b border-hairline bg-surface px-5 py-4">
+          <Search size={20} className="shrink-0 text-accent" />
           <input
             type="text"
             placeholder="Type a command or search workspace..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
-            style={{
-              flex: 1,
-              background: "transparent",
-              border: "none",
-              outline: "none",
-              color: "var(--text-primary)",
-              fontSize: "1rem",
-              fontFamily: "var(--font-sans)",
-            }}
+            className="flex-1 bg-transparent font-sans text-base text-ink placeholder:text-ink-muted focus:outline-none"
           />
           <button
             type="button"
             aria-label="Close command palette"
             onClick={onClose}
-            style={{
-              background: "transparent",
-              border: "none",
-              color: "var(--text-muted)",
-              cursor: "pointer",
-            }}
+            className="cursor-pointer rounded p-1 text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/25"
           >
             <X size={18} />
           </button>
         </div>
 
-        <div style={{ maxHeight: "360px", overflowY: "auto", padding: "12px 16px" }}>
+        <div className="max-h-[360px] overflow-y-auto px-4 py-3">
           {filtered.length === 0 ? (
-            <div style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)", fontSize: "0.9rem" }}>
+            <div className="py-8 text-center text-sm text-ink-muted">
               No matching commands or pages found.
             </div>
           ) : (
@@ -139,49 +125,27 @@ export function CommandPalette({ isOpen, onClose }) {
                   type="button"
                   onClick={() => handleSelect(item.path)}
                   onMouseEnter={() => setSelectedIndex(idx)}
-                  style={{
-                    width: "100%",
-                    border: "none",
-                    textAlign: "left",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "12px 14px",
-                    borderRadius: "var(--radius-md)",
-                    cursor: "pointer",
-                    background: isSelected ? "var(--bg-surface-hover)" : "transparent",
-                    transition: "background 0.15s ease",
-                    marginBottom: "4px",
-                  }}
+                  className={`mb-1 flex w-full cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                    isSelected
+                      ? "border-hairline bg-elevated"
+                      : "border-transparent bg-transparent hover:bg-elevated/60"
+                  }`}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                    <div
-                      style={{
-                        width: "36px",
-                        height: "36px",
-                        borderRadius: "var(--radius-sm)",
-                        background: "var(--color-primary-light)",
-                        color: "var(--color-primary)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <Icon size={18} />
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-8.5 w-8.5 items-center justify-center rounded-md border border-hairline bg-surface text-accent">
+                      <Icon size={16} />
                     </div>
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: "0.92rem", color: "var(--text-primary)" }}>
-                        {item.title}
-                      </div>
-                      <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>{item.subtitle}</div>
+                      <div className="text-sm font-medium text-ink">{item.title}</div>
+                      <div className="text-xs text-ink-muted">{item.subtitle}</div>
                     </div>
                   </div>
 
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span style={{ fontSize: "0.72rem", background: "var(--border-color)", padding: "2px 8px", borderRadius: "10px", color: "var(--text-muted)", fontWeight: 600 }}>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full border border-hairline bg-surface px-2 py-0.5 font-mono text-[0.7rem] text-ink-secondary">
                       {item.category}
                     </span>
-                    <ArrowRight size={14} color="var(--text-muted)" />
+                    <ArrowRight size={14} className="text-ink-muted" />
                   </div>
                 </button>
               );
@@ -189,19 +153,13 @@ export function CommandPalette({ isOpen, onClose }) {
           )}
         </div>
 
-        <div
-          style={{
-            padding: "10px 20px",
-            borderTop: "1px solid var(--border-color)",
-            background: "var(--bg-surface-elevated)",
-            display: "flex",
-            justifyContent: "space-between",
-            fontSize: "0.76rem",
-            color: "var(--text-muted)",
-          }}
-        >
-          <span>Use <strong>↑ ↓</strong> and <strong>Enter</strong> to navigate</span>
-          <span>Press <strong>ESC</strong> to dismiss</span>
+        <div className="flex justify-between border-t border-hairline bg-elevated px-5 py-2.5 text-xs text-ink-muted">
+          <span>
+            Use <strong>↑ ↓</strong> and <strong>Enter</strong> to navigate
+          </span>
+          <span>
+            Press <strong>ESC</strong> to dismiss
+          </span>
         </div>
       </div>
     </div>

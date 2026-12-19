@@ -1,79 +1,49 @@
 import React from "react";
-import { motion } from "framer-motion";
 import Card from "./Card";
 
-export function MetricCard({ title, value, icon: Icon, trend, color = "purple", description }) {
-  const getColorStyle = () => {
-    switch (color) {
-      case "emerald":
-        return { bg: "var(--color-success-light)", iconColor: "var(--color-success)" };
-      case "indigo":
-        return { bg: "var(--color-secondary-light)", iconColor: "var(--color-secondary)" };
-      case "amber":
-        return { bg: "var(--color-warning-light)", iconColor: "var(--color-warning)" };
-      case "rose":
-        return { bg: "var(--color-danger-light)", iconColor: "var(--color-danger)" };
-      default:
-        return { bg: "var(--color-primary-light)", iconColor: "var(--color-primary)" };
-    }
-  };
+const PALETTE = {
+  emerald: "bg-emerald/10 text-emerald border-emerald/25",
+  amber: "bg-amber/10 text-amber border-amber/25",
+  rose: "bg-danger/10 text-danger border-danger/25",
+  indigo: "bg-info/10 text-info border-info/25",
+  blue: "bg-info/10 text-info border-info/25",
+  orange: "bg-accent/10 text-accent border-accent/25",
+};
 
-  const palette = getColorStyle();
+export function MetricCard({ title, value, icon: Icon, trend, color = "orange", description }) {
+  const iconClass = PALETTE[color] || PALETTE.orange;
 
   return (
-    <Card style={{ position: "relative" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+    <Card className="relative px-4 py-3.5">
+      <div className="flex items-start justify-between gap-2">
         <div>
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: "10px", fontWeight: 400, color: "var(--text-secondary)", letterSpacing: "-0.1px" }}>
+          <span className="font-mono text-[11px] font-medium tracking-[0.01em] text-ink-muted">
             {title}
           </span>
-          <div style={{ fontSize: "1.6rem", fontWeight: 700, marginTop: "6px", color: "var(--text-primary)", letterSpacing: "-0.02em" }}>
+          <div className="mt-1 font-mono text-[1.4rem] font-semibold tracking-[-0.025em] text-ink tabular-nums">
             {value}
           </div>
         </div>
 
         {Icon && (
           <div
-            style={{
-              width: "44px",
-              height: "44px",
-              borderRadius: "var(--radius-sm)",
-              background: palette.bg,
-              color: palette.iconColor,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${iconClass}`}
           >
-            <Icon size={22} />
+            <Icon size={15} />
           </div>
         )}
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: "14px" }}>
-        <div>
+      {(trend || description) && (
+        <div className="mt-2.5 flex items-center justify-between gap-2">
           {trend && (
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: "10px", fontWeight: 400, color: "var(--color-success)", letterSpacing: "-0.1px" }}>
-              {trend}
-            </span>
+            <span className="text-[11px] font-medium text-emerald tabular-nums">{trend}</span>
           )}
           {description && (
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: "10px", color: "var(--text-muted)", marginTop: "2px", fontWeight: 400, letterSpacing: "-0.1px" }}>
-              {description}
-            </div>
+            <span className="text-[11.5px] text-ink-muted">{description}</span>
           )}
         </div>
-
-        {/* Tiny Sparkline Wave */}
-        <svg width="60" height="24" viewBox="0 0 60 24" fill="none">
-          <path
-            d="M2 18 C 15 8, 25 22, 38 10 C 48 2, 52 14, 58 6"
-            stroke={palette.iconColor}
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-        </svg>
-      </div>
+      )}
     </Card>
   );
 }

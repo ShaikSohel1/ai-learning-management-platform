@@ -1,104 +1,57 @@
 import React from "react";
 import { motion } from "framer-motion";
 
+const VARIANT_CLASSES = {
+  primary:
+    "bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-medium border border-transparent",
+  glow:
+    "bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-medium border border-transparent",
+  secondary:
+    "bg-white text-zinc-900 border border-zinc-200 hover:bg-zinc-50 hover:border-zinc-300 dark:bg-[#121317] dark:text-zinc-100 dark:border-white/15 dark:hover:bg-white/10 dark:hover:border-white/25 font-medium",
+  outline:
+    "bg-white text-zinc-900 border border-zinc-200 hover:bg-zinc-50 hover:border-zinc-300 dark:bg-[#121317] dark:text-zinc-100 dark:border-white/15 dark:hover:bg-white/10 dark:hover:border-white/25 font-medium",
+  danger:
+    "bg-danger/10 text-danger font-medium border border-danger/25 hover:bg-danger/15",
+  ghost:
+    "bg-transparent text-ink-secondary font-medium border border-transparent hover:text-ink hover:bg-elevated",
+};
+
+const SIZE_CLASSES = {
+  sm: "px-3 py-1.5 text-[13px] rounded-lg",
+  md: "px-4 py-2 text-sm rounded-lg",
+  lg: "px-5 py-2.5 text-[15px] rounded-lg",
+};
+
 export function Button({
   children,
-  variant = "primary", // primary | secondary | outline | danger | ghost | glow
-  size = "md", // sm | md | lg
+  variant = "primary",
+  size = "md",
   icon: Icon,
   disabled = false,
   loading = false,
   onClick,
   className = "",
   type = "button",
-  style = {},
+  ...rest
 }) {
-  const getVariantStyles = () => {
-    switch (variant) {
-      case "primary":
-        return {
-          background: "var(--color-primary)",
-          color: "var(--text-inverse)",
-          border: "none",
-          boxShadow: "var(--glow-cta)",
-        };
-      case "glow":
-        return {
-          background: "var(--color-primary)",
-          color: "var(--text-inverse)",
-          border: "1px solid rgba(228, 181, 146, 0.3)",
-          boxShadow: "0 0 20px rgba(228, 181, 146, 0.25)",
-        };
-      case "secondary":
-        return {
-          background: "var(--color-primary-light)",
-          color: "var(--color-primary)",
-          border: "1px solid rgba(228, 181, 146, 0.2)",
-        };
-      case "outline":
-        return {
-          background: "var(--bg-surface)",
-          color: "var(--text-primary)",
-          border: "1px solid var(--border-color)",
-        };
-      case "danger":
-        return {
-          background: "var(--color-danger-light)",
-          color: "var(--color-danger)",
-          border: "1px solid rgba(248, 113, 113, 0.2)",
-        };
-      case "ghost":
-        return {
-          background: "transparent",
-          color: "var(--text-secondary)",
-          border: "none",
-        };
-
-      default:
-        return {};
-    }
-  };
-
-  const getSizeStyles = () => {
-    switch (size) {
-      case "sm":
-        return { padding: "7px 14px", fontSize: "13px", borderRadius: "var(--radius-sm)" };
-      case "lg":
-        return { padding: "14px 28px", fontSize: "16px", borderRadius: "var(--radius-sm)" };
-      default:
-        return { padding: "10px 20px", fontSize: "14px", borderRadius: "var(--radius-sm)" };
-    }
-  };
+  const variantClass = VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary;
+  const sizeClass = SIZE_CLASSES[size] || SIZE_CLASSES.md;
 
   return (
     <motion.button
-      whileHover={{ scale: disabled || loading ? 1 : 1.02 }}
-      whileTap={{ scale: disabled || loading ? 1 : 0.97 }}
-      transition={{ duration: 0.15 }}
+      whileHover={disabled || loading ? {} : { opacity: 0.94 }}
+      whileTap={disabled || loading ? {} : { scale: 0.98 }}
+      transition={{ duration: 0.12 }}
       type={type}
       disabled={disabled || loading}
       onClick={onClick}
-      className={`ui-btn ${className}`}
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: "8px",
-        fontWeight: 700,
-        letterSpacing: "-0.01em",
-        cursor: disabled || loading ? "not-allowed" : "pointer",
-        opacity: disabled || loading ? 0.65 : 1,
-        fontFamily: "var(--font-sans)",
-        transition: "background 0.3s cubic-bezier(0.61,1,0.88,1), border-color 0.3s cubic-bezier(0.61,1,0.88,1), box-shadow 0.3s cubic-bezier(0.61,1,0.88,1)",
-        ...getVariantStyles(),
-        ...getSizeStyles(),
-        ...style,
-      }}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 font-sans tracking-[-0.01em] whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/30 disabled:cursor-not-allowed disabled:opacity-55 ${variantClass} ${sizeClass} ${className}`}
+      {...rest}
     >
       {loading ? (
-        <span style={{ display: "inline-block", width: 14, height: 14, border: "2px solid currentColor", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+        <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
       ) : Icon ? (
-        <Icon size={size === "sm" ? 15 : size === "lg" ? 20 : 17} />
+        <Icon size={size === "sm" ? 14 : size === "lg" ? 18 : 16} />
       ) : null}
       {children}
     </motion.button>

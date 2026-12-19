@@ -1,62 +1,44 @@
 import React from "react";
 import Card from "./Card";
 
-export function StatCard({ title, value, icon: Icon, trend, color = "indigo", description }) {
-  const getColorStyle = () => {
-    switch (color) {
-      case "emerald":
-        return { bg: "var(--color-success-bg)", iconColor: "var(--color-success)" };
-      case "purple":
-        return { bg: "var(--color-primary-light)", iconColor: "var(--color-primary)" };
-      case "amber":
-        return { bg: "var(--color-warning-bg)", iconColor: "var(--color-warning)" };
-      case "rose":
-        return { bg: "var(--color-danger-bg)", iconColor: "var(--color-danger)" };
-      default:
-        return { bg: "var(--color-primary-light)", iconColor: "var(--color-primary)" };
+const PALETTE = {
+  emerald: "bg-emerald/10 text-emerald border-emerald/25",
+  amber: "bg-amber/10 text-amber border-amber/25",
+  rose: "bg-danger/10 text-danger border-danger/25",
+  indigo: "bg-info/10 text-info border-info/25",
+  blue: "bg-info/10 text-info border-info/25",
+  orange: "bg-accent/10 text-accent border-accent/25",
+};
 
-    }
-  };
-
-  const palette = getColorStyle();
+export function StatCard({ title, value, icon: Icon, trend, color = "orange", description }) {
+  const iconClass = PALETTE[color] || PALETTE.orange;
 
   return (
-    <Card style={{ position: "relative", overflow: "hidden" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <div>
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: "10px", fontWeight: 400, color: "var(--text-secondary)", letterSpacing: "-0.1px" }}>
+    <Card className="relative overflow-hidden px-5 py-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <span className="block font-mono text-[11px] font-medium tracking-[0.02em] text-ink-muted">
             {title}
           </span>
-          <div style={{ fontSize: "1.6rem", fontWeight: 700, marginTop: "6px", color: "var(--text-primary)" }}>
+          <div className="mt-1.5 font-mono text-2xl font-semibold tracking-[-0.02em] text-ink tabular-nums">
             {value}
           </div>
           {description && (
-            <div style={{ fontSize: "0.72rem", color: "var(--text-muted)", marginTop: "4px", fontWeight: 600 }}>
-              {description}
-            </div>
+            <div className="mt-1 text-xs text-ink-secondary">{description}</div>
           )}
         </div>
 
         {Icon && (
           <div
-            style={{
-              width: "44px",
-              height: "44px",
-              borderRadius: "var(--radius-sm)",
-              background: palette.bg,
-              color: palette.iconColor,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${iconClass}`}
           >
-            <Icon size={22} />
+            <Icon size={17} />
           </div>
         )}
       </div>
 
       {trend && (
-        <div style={{ marginTop: "12px", fontFamily: "var(--font-mono)", fontSize: "10px", fontWeight: 400, color: "var(--color-success)", letterSpacing: "-0.1px" }}>
+        <div className="mt-2.5 text-[11.5px] font-medium text-emerald tabular-nums">
           {trend}
         </div>
       )}

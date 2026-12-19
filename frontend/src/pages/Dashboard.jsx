@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import {
   BookOpen,
   Award,
@@ -9,28 +8,18 @@ import {
   TrendingUp,
   Zap,
   PlayCircle,
-  Calendar,
   Sparkles,
   ArrowRight,
-  Target,
-  CheckCircle2,
-  Clock,
   Compass,
   FileCheck,
-  Activity,
-  ChevronRight,
+  CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 import {
   AreaChart,
   Area,
   BarChart,
   Bar,
-  LineChart,
-  Line,
-  RadarChart,
-  Radar,
-  PolarGrid,
-  PolarAngleAxis,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -38,7 +27,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-import AppLayout from "../components/AppLayout";
+import PageHeader from "../components/common/PageHeader";
 import MetricCard from "../components/common/MetricCard";
 import ChartCard from "../components/common/ChartCard";
 import SectionHeader from "../components/common/SectionHeader";
@@ -46,58 +35,42 @@ import Card from "../components/common/Card";
 import Button from "../components/common/Button";
 import Badge from "../components/common/Badge";
 import ProgressRing from "../components/common/ProgressRing";
+import LoadingSkeleton from "../components/common/LoadingSkeleton";
+import EmptyState from "../components/common/EmptyState";
+import ChatPanel from "../components/common/ChatPanel";
+import ChartTooltip, { useChartInteraction } from "../components/common/ChartTooltip";
+import DotMatrixBackdrop from "../components/DotMatrixBackdrop";
+import { PixelWord } from "../components/common/PixelText";
 import useAuth from "../hooks/useAuth";
+import { extractApiError } from "../services/api";
 import enrollmentService from "../services/enrollmentService";
+import agentService from "../services/agentService";
 import systemService from "../services/systemService";
-import "../styles/dashboard.css";
-
-const weeklyProgressData = [
-  { day: "Mon", lessons: 2 },
-  { day: "Tue", lessons: 4 },
-  { day: "Wed", lessons: 3 },
-  { day: "Thu", lessons: 6 },
-  { day: "Fri", lessons: 5 },
-  { day: "Sat", lessons: 8 },
-  { day: "Sun", lessons: 7 },
-];
-
-const studyHoursData = [
-  { day: "Mon", hours: 1.5 },
-  { day: "Tue", hours: 2.0 },
-  { day: "Wed", hours: 1.8 },
-  { day: "Thu", hours: 3.2 },
-  { day: "Fri", hours: 2.5 },
-  { day: "Sat", hours: 4.0 },
-  { day: "Sun", hours: 3.5 },
-];
-
-const skillRadarData = [
-  { subject: "Python Async", A: 120, fullMark: 150 },
-  { subject: "FastAPI REST", A: 140, fullMark: 150 },
-  { subject: "PostgreSQL DB", A: 110, fullMark: 150 },
-  { subject: "ChromaDB RAG", A: 130, fullMark: 150 },
-  { subject: "Multi-Agent AI", A: 145, fullMark: 150 },
-  { subject: "System Design", A: 100, fullMark: 150 },
-];
-
-const learningVelocityData = [
-  { week: "Wk 1", velocity: 65 },
-  { week: "Wk 2", velocity: 72 },
-  { week: "Wk 3", velocity: 84 },
-  { week: "Wk 4", velocity: 96 },
-];
 
 function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const chartUi = useChartInteraction();
   const [enrollments, setEnrollments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [range, setRange] = useState("30d");
   const [systemInfo, setSystemInfo] = useState({
-    provider: "AI Provider",
+    provider: "AI Engine",
     model: "Active Model",
     status: "Operational",
   });
 
+  const [tutorInput, setTutorInput] = useState("");
+  const [tutorLoading, setTutorLoading] = useState(false);
+  const [tutorMessages, setTutorMessages] = useState([
+    {
+      sender: "ai",
+      thoughtLabel: "Workspace synced",
+      traceDetails: "Connected to EnrollmentService & Multi-Agent Orchestrator.",
+      text: "Ask me to prioritize your next module, identify skill gaps, or generate a study schedule.",
+      chips: ["Mastery Score · live tracking"],
+    },
+  ]);
 
   useEffect(() => {
     systemService.getSystemInfo().then(setSystemInfo).catch(() => {});
@@ -107,7 +80,7 @@ function Dashboard() {
     async function fetchDashboardStats() {
       try {
         const data = await enrollmentService.getMyEnrollments();
-        setEnrollments(data || []);
+        setEnrollments(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error("Error loading dashboard enrollments:", err);
       } finally {
@@ -117,301 +90,401 @@ function Dashboard() {
     fetchDashboardStats();
   }, []);
 
+  const handleTutorSend = async (text) => {
+    const userMsg = { sender: "user", text };
+    setTutorMessages((prev) => [...prev, userMsg]);
+    setTutorInput("");
+    setTutorLoading(true);
+
+    try {
+      const start = performance.now();
+      const res = await agentService.sendAgentChat({ message: text });
+      const elapsedSec = Math.max(1, Math.round((performance.now() - start) / 1000));
+      setTutorMessages((prev) => [
+        ...prev,
+        {
+          sender: "ai",
+          thoughtLabel: `Thought for ${elapsedSec}s`,
+          traceDetails: `Agent: ${res?.active_agent || "AI Tutor"} · Confidence: ${res?.overall_confidence || 90}%`,
+          text: res?.final_summary || "Completed analysis.",
+          chips: res?.recommended_action?.course_title
+            ? [`Recommended · ${res.recommended_action.course_title}`]
+            : [],
+        },
+      ]);
+    } catch (err) {
+      setTutorMessages((prev) => [
+        ...prev,
+        {
+          sender: "ai",
+          text: `⚠️ ${extractApiError(err, "Unable to reach AI Tutor right now.")}`,
+        },
+      ]);
+    } finally {
+      setTutorLoading(false);
+    }
+  };
+
   const totalEnrolled = enrollments.length;
   const inProgress = enrollments.filter((e) => e.status === "IN_PROGRESS").length;
   const completed = enrollments.filter((e) => e.status === "COMPLETED").length;
   const certificatesCount = enrollments.filter((e) => e.certificate_generated).length;
+  const avgProgress =
+    totalEnrolled > 0
+      ? Math.round(
+          enrollments.reduce((acc, e) => acc + (e.progress_percentage || 0), 0) / totalEnrolled
+        )
+      : 0;
   const completionRate =
     totalEnrolled > 0 ? Math.round((completed / totalEnrolled) * 100) : 0;
 
-  const activeEnrollments = enrollments
-    .filter((e) => e.status !== "COMPLETED")
-    .slice(0, 3);
+  const activeEnrollments = enrollments.filter((e) => e.status !== "COMPLETED");
+
+  const progressChartData = useMemo(
+    () =>
+      enrollments.length > 0
+        ? enrollments.slice(0, 7).map((e, idx) => ({
+            name: (e.course?.title || `Course ${idx + 1}`).slice(0, 12),
+            progress: Math.max(0, Math.min(100, e.progress_percentage || 0)),
+          }))
+        : [{ name: "No data", progress: 0 }],
+    [enrollments]
+  );
+
+  const categoryBreakdownData = useMemo(() => {
+    const map = {};
+    enrollments.forEach((e) => {
+      const cat = e.course?.category || "General";
+      if (!map[cat]) map[cat] = { category: cat, completed: 0, active: 0, notStarted: 0 };
+      if (e.status === "COMPLETED") map[cat].completed += 1;
+      else if (e.status === "IN_PROGRESS") map[cat].active += 1;
+      else map[cat].notStarted += 1;
+    });
+    return Object.values(map);
+  }, [enrollments]);
 
   return (
-    <AppLayout>
-      <div className="dash-workspace">
-        {/* Productivity Workspace Hero */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="workspace-hero-card"
-        >
-          <div className="hero-left-col">
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
-              <Badge variant="glow" icon={Sparkles}>
-                Enterprise AI Command Center
-              </Badge>
-              <span className="text-caption" style={{ color: "var(--color-success)", fontWeight: 700 }}>
-                🟢 Session Verified
-              </span>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        kicker="Learning Overview"
+        title={
+          <>
+            Welcome back, <PixelWord text={user?.name || "Learner"} accentIndices={[]} />
+          </>
+        }
+        badge={
+          <Badge variant="verified" icon={CheckCircle2}>
+            Session Verified
+          </Badge>
+        }
+        subtitle={`${user?.designation || "Enterprise Learner"} (${user?.department || "Engineering"}) · ${systemInfo.provider} (${systemService.formatModelName(systemInfo.model)})`}
+        actions={
+          <>
+            <Button variant="secondary" size="sm" icon={Compass} onClick={() => navigate("/courses")}>
+              Courses
+            </Button>
+            <Button variant="secondary" size="sm" icon={PlayCircle} onClick={() => navigate("/my-learning")}>
+              My Learning
+            </Button>
+            <Button variant="secondary" size="sm" icon={FileCheck} onClick={() => navigate("/knowledge")}>
+              Knowledge Base
+            </Button>
+            <Button icon={Sparkles} variant="primary" size="sm" onClick={() => navigate("/ai")}>
+              Ask AI Tutor
+            </Button>
+          </>
+        }
+      />
+
+      {/* Mastery Telemetry Banner */}
+      <div className="relative isolate flex flex-col justify-between gap-6 overflow-hidden rounded-2xl border border-hairline bg-surface px-6 py-5 lg:flex-row lg:items-center">
+        <DotMatrixBackdrop variant="horizon" className="opacity-25 dark:opacity-55" />
+
+        <div className="relative z-10 flex flex-wrap gap-8">
+          <div className="flex flex-col gap-0.5">
+            <span className="font-mono text-[11px] font-medium text-ink-muted">Active Role</span>
+            <strong className="text-sm text-ink tabular-nums">{user?.role || "User"}</strong>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <span className="font-mono text-[11px] font-medium text-ink-muted">Average Mastery</span>
+            <strong className="text-sm text-emerald tabular-nums">
+              {avgProgress}% across {totalEnrolled} courses
+            </strong>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <span className="font-mono text-[11px] font-medium text-ink-muted">Completion Rate</span>
+            <strong className="text-sm text-accent-label tabular-nums">
+              {completionRate}% completed
+            </strong>
+          </div>
+        </div>
+
+        <div className="relative z-10 flex items-center gap-4">
+          <ProgressRing progress={avgProgress} size={72} strokeWidth={6} label="Mastery" />
+        </div>
+      </div>
+
+      {/* 6 KPI Metric Cards */}
+      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3 xl:grid-cols-6">
+        <MetricCard title="Enrolled" value={totalEnrolled} icon={BookOpen} color="blue" description="Total courses" />
+        <MetricCard title="In Progress" value={inProgress} icon={Zap} color="orange" description="Active modules" />
+        <MetricCard title="Completed" value={completed} icon={Award} color="emerald" description="100% finished" />
+        <MetricCard title="Certificates" value={certificatesCount} icon={ShieldCheck} color="emerald" description="Issued credentials" />
+        <MetricCard title="Avg Mastery" value={`${avgProgress}%`} icon={TrendingUp} color="orange" description="Across enrollments" />
+        <MetricCard
+          title="Completion"
+          value={`${completionRate}%`}
+          icon={Flame}
+          color={completionRate >= 50 ? "emerald" : "amber"}
+          description={completionRate >= 50 ? "On pace" : "Needs focus"}
+        />
+      </div>
+
+      {/* Split Workspace: Left Analytics & Courses Table | Right AI Tutor */}
+      {loading ? (
+        <LoadingSkeleton height="240px" count={2} />
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <ChartCard
+                title="Course Mastery Progress"
+                subtitle="Completion percentage by enrolled course"
+                action={
+                  <div
+                    className="inline-flex rounded-lg border border-hairline bg-elevated p-0.5"
+                    role="group"
+                    aria-label="Time range"
+                  >
+                    {["7d", "30d", "all"].map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setRange(opt)}
+                        className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                          range === opt
+                            ? "bg-surface text-ink"
+                            : "bg-transparent text-ink-muted hover:text-ink"
+                        }`}
+                      >
+                        {opt === "all" ? "All" : opt}
+                      </button>
+                    ))}
+                  </div>
+                }
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={progressChartData}>
+                    <defs>
+                      <linearGradient id="dashOrangeGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#ea580c" stopOpacity={0.32} />
+                        <stop offset="100%" stopColor="#ea580c" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--th-chart-grid)" />
+                    <XAxis dataKey="name" stroke="#71717a" fontSize={11} tickLine={false} />
+                    <YAxis domain={[0, 100]} stroke="#71717a" fontSize={11} tickLine={false} />
+                    <Tooltip
+                      cursor={chartUi.lineCursor}
+                      content={<ChartTooltip valueSuffix="%" />}
+                      wrapperStyle={chartUi.wrapperStyle}
+                      isAnimationActive
+                      animationDuration={180}
+                      animationEasing="ease-out"
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="progress"
+                      name="Mastery"
+                      stroke="#ea580c"
+                      strokeWidth={2}
+                      fill="url(#dashOrangeGrad)"
+                      activeDot={chartUi.areaActiveDot}
+                      animationDuration={380}
+                      animationEasing="ease-out"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </ChartCard>
+
+              <ChartCard
+                title="Enrollments by Subject"
+                subtitle="Completed, active, and queued modules"
+                verifiedLabel="Synced"
+              >
+                {categoryBreakdownData.length === 0 ? (
+                  <div className="flex h-full items-center justify-center text-sm text-ink-muted">
+                    Enroll in a course to see subject breakdown.
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={categoryBreakdownData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--th-chart-grid)" />
+                      <XAxis dataKey="category" stroke="#71717a" fontSize={11} tickLine={false} />
+                      <YAxis allowDecimals={false} stroke="#71717a" fontSize={11} tickLine={false} />
+                      <Tooltip
+                        cursor={chartUi.barCursor}
+                        content={<ChartTooltip />}
+                        wrapperStyle={chartUi.wrapperStyle}
+                        isAnimationActive
+                        animationDuration={180}
+                        animationEasing="ease-out"
+                      />
+                      <Bar dataKey="completed" name="Completed" stackId="a" fill="#059669" animationDuration={380} animationEasing="ease-out" />
+                      <Bar dataKey="active" name="In Progress" stackId="a" fill="#ea580c" animationDuration={380} animationEasing="ease-out" />
+                      <Bar dataKey="notStarted" name="Not Started" stackId="a" fill="#3b82f6" radius={[4, 4, 0, 0]} animationDuration={380} animationEasing="ease-out" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </ChartCard>
             </div>
 
-            <h1 className="text-hero">Welcome back, {user?.name || "Learner"} 👋</h1>
-            <p className="text-body" style={{ color: "var(--text-secondary)", marginTop: "6px" }}>
-              Role: <strong style={{ color: "var(--text-primary)" }}>{user?.designation || "Senior Engineer"}</strong> ({user?.department || "Engineering"}) • {systemInfo.provider} ({systemService.formatModelName(systemInfo.model)}) Active
-            </p>
-
-            <div className="hero-metrics-strip">
-              <div className="hero-metric-item">
-                <span className="text-caption">Current Pathway</span>
-                <strong style={{ color: "var(--color-primary)", display: "flex", alignItems: "center", gap: "4px" }}>
-                  <Target size={14} /> Senior Backend Architect
-                </strong>
+            {/* Active Courses Table */}
+            <Card>
+              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-semibold text-ink">Active Courses</h3>
+                  <p className="text-xs text-ink-muted">
+                    Live enrollment status &amp; mastery tracking
+                  </p>
+                </div>
+                <Badge
+                  variant={inProgress > 0 && avgProgress < 40 ? "anomaly" : "verified"}
+                  icon={inProgress > 0 && avgProgress < 40 ? AlertCircle : CheckCircle2}
+                >
+                  {inProgress > 0 && avgProgress < 40 ? "Review recommended" : "On track"}
+                </Badge>
               </div>
 
-              <div className="hero-metric-item">
-                <span className="text-caption">Target Role Readiness</span>
-                <strong style={{ color: "var(--color-success)" }}>88% Match Index</strong>
-              </div>
-
-              <div className="hero-metric-item">
-                <span className="text-caption">AI Confidence Index</span>
-                <strong style={{ color: "var(--color-secondary)" }}>96% High Accuracy</strong>
-              </div>
-            </div>
+              {enrollments.length === 0 ? (
+                <EmptyState
+                  icon={BookOpen}
+                  title="No enrollments yet"
+                  description="Browse the enterprise course catalog to enroll in your first module."
+                  actionLabel="Browse Courses"
+                  onAction={() => navigate("/courses")}
+                />
+              ) : (
+                <div className="w-full overflow-x-auto">
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr>
+                        <th className="border-b border-hairline px-3 py-2.5 text-left font-mono text-[11px] font-medium tracking-[0.04em] text-ink-muted uppercase">#</th>
+                        <th className="border-b border-hairline px-3 py-2.5 text-left font-mono text-[11px] font-medium tracking-[0.04em] text-ink-muted uppercase">Course</th>
+                        <th className="border-b border-hairline px-3 py-2.5 text-left font-mono text-[11px] font-medium tracking-[0.04em] text-ink-muted uppercase">Category</th>
+                        <th className="border-b border-hairline px-3 py-2.5 text-left font-mono text-[11px] font-medium tracking-[0.04em] text-ink-muted uppercase">Status</th>
+                        <th className="border-b border-hairline px-3 py-2.5 text-left font-mono text-[11px] font-medium tracking-[0.04em] text-ink-muted uppercase">Progress</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {enrollments.slice(0, 6).map((item, idx) => (
+                        <tr
+                          key={item.id}
+                          onClick={() => navigate("/my-learning")}
+                          className="cursor-pointer transition-colors hover:bg-elevated"
+                        >
+                          <td className="border-b border-hairline/60 px-3 py-2.5 text-ink-muted tabular-nums">
+                            {idx + 1}
+                          </td>
+                          <td className="border-b border-hairline/60 px-3 py-2.5 font-medium text-ink">
+                            {item.course?.title || "Course"}
+                          </td>
+                          <td className="border-b border-hairline/60 px-3 py-2.5 text-ink-secondary">
+                            {item.course?.category || "General"}
+                          </td>
+                          <td className="border-b border-hairline/60 px-3 py-2.5">
+                            <Badge variant={item.status === "COMPLETED" ? "verified" : "glow"}>
+                              {item.status}
+                            </Badge>
+                          </td>
+                          <td className="border-b border-hairline/60 px-3 py-2.5 font-mono font-semibold text-ink tabular-nums">
+                            {item.progress_percentage || 0}%
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
-            {/* SVG Progress Ring */}
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px" }}>
-              <ProgressRing progress={88} size={90} strokeWidth={8} color="var(--color-primary)" label="Readiness" />
-            </div>
-
-            <div className="hero-actions-col">
-              <Button icon={Sparkles} variant="glow" onClick={() => navigate("/ai")}>
-                Ask AI Assistant
-              </Button>
-              <Button variant="outline" icon={PlayCircle} onClick={() => navigate("/my-learning")}>
-                Continue Learning
-              </Button>
-              <Button variant="ghost" icon={Compass} onClick={() => navigate("/courses")}>
-                Explore Catalog
-              </Button>
-              <Button variant="ghost" icon={FileCheck} onClick={() => navigate("/my-learning")}>
-                My Certificates
-              </Button>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* 6 Responsive KPI Metric Cards */}
-        <div className="dash-metrics-grid">
-          <MetricCard
-            title="Courses Enrolled"
-            value={totalEnrolled}
-            icon={BookOpen}
-            trend="+12% this month"
-            color="indigo"
-            description="Active course catalog"
-          />
-          <MetricCard
-            title="In Progress"
-            value={inProgress}
-            icon={Zap}
-            trend="Active learning"
-            color="purple"
-            description="Current study modules"
-          />
-          <MetricCard
-            title="Courses Completed"
-            value={completed}
-            icon={Award}
-            trend="+2 this week"
-            color="emerald"
-            description="100% finished courses"
-          />
-          <MetricCard
-            title="Digital Credentials"
-            value={certificatesCount}
-            icon={ShieldCheck}
-            trend="100% Verified"
-            color="indigo"
-            description="Issued certificates"
-          />
-          <MetricCard
-            title="Learning Streak"
-            value="7 Days 🔥"
-            icon={Flame}
-            trend="Personal Best"
-            color="amber"
-            description="Consistent study daily"
-          />
-          <MetricCard
-            title="Avg Progress"
-            value={`${completionRate}%`}
-            icon={TrendingUp}
-            trend="+15.4% velocity"
-            color="emerald"
-            description="Target role velocity"
+          {/* Right Rail: AI Tutor ChatPanel */}
+          <ChatPanel
+            title="AI Tutor"
+            subtitle={systemService.formatModelName(systemInfo.model)}
+            messages={tutorMessages}
+            inputValue={tutorInput}
+            onInputChange={setTutorInput}
+            onSend={handleTutorSend}
+            loading={tutorLoading}
+            suggestions={["Recommend my next course", "Check my learning progress"]}
+            placeholder="Ask AI Tutor about your learning..."
+            className="min-h-[480px] max-h-[680px]"
           />
         </div>
+      )}
 
-        {/* Recharts Analytics Grid 1: Weekly Progress & Skill Radar */}
-        <div className="dash-charts-2col" style={{ marginTop: "28px" }}>
-          <ChartCard title="📈 Weekly Learning Progress" subtitle="Modules completed per day">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={weeklyProgressData}>
-                <defs>
-                  <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-                <XAxis dataKey="day" stroke="var(--text-muted)" fontSize={12} />
-                <YAxis stroke="var(--text-muted)" fontSize={12} />
-                <Tooltip contentStyle={{ background: "var(--bg-surface)", borderColor: "var(--border-color)", borderRadius: "12px", color: "var(--text-primary)" }} />
-                <Area type="monotone" dataKey="lessons" stroke="var(--color-primary)" strokeWidth={3} fillOpacity={1} fill="url(#areaGrad)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </ChartCard>
-
-          <ChartCard title="🎯 Technical Skill Competency Radar" subtitle="Multi-domain competency assessment">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart data={skillRadarData}>
-                <PolarGrid stroke="var(--border-color)" />
-                <PolarAngleAxis dataKey="subject" stroke="var(--text-muted)" fontSize={11} />
-                <Radar name="Competency" dataKey="A" stroke="var(--color-primary)" fill="var(--color-primary)" fillOpacity={0.3} />
-              </RadarChart>
-            </ResponsiveContainer>
-          </ChartCard>
-        </div>
-
-        {/* Recharts Analytics Grid 2: Daily Study Hours & Learning Velocity */}
-        <div className="dash-charts-2col" style={{ marginTop: "24px" }}>
-          <ChartCard title="📊 Daily Study Hours" subtitle="Hours invested this week">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={studyHoursData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-                <XAxis dataKey="day" stroke="var(--text-muted)" fontSize={12} />
-                <YAxis stroke="var(--text-muted)" fontSize={12} />
-                <Tooltip contentStyle={{ background: "var(--bg-surface)", borderColor: "var(--border-color)", borderRadius: "12px", color: "var(--text-primary)" }} />
-                <Bar dataKey="hours" fill="var(--color-secondary)" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </ChartCard>
-
-          <ChartCard title="🚀 Learning Velocity Trajectory" subtitle="Target role readiness velocity">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={learningVelocityData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-                <XAxis dataKey="week" stroke="var(--text-muted)" fontSize={12} />
-                <YAxis stroke="var(--text-muted)" fontSize={12} />
-                <Tooltip contentStyle={{ background: "var(--bg-surface)", borderColor: "var(--border-color)", borderRadius: "12px", color: "var(--text-primary)" }} />
-                <Line type="monotone" dataKey="velocity" stroke="var(--color-success)" strokeWidth={3} dot={{ r: 5 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </ChartCard>
-        </div>
-
-        {/* AI Drop-Off Risk & Today's Tasks */}
-        <div className="dash-charts-2col" style={{ marginTop: "24px" }}>
-          <Card variant="hero">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontSize: "1.1rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "8px" }}>
-                <Sparkles size={20} color="var(--color-primary)" /> AI Drop-Off Risk Forecast
-              </h3>
-              <Badge variant={completionRate >= 50 ? "success" : "warning"}>
-                {completionRate >= 50 ? "LOW RISK" : "MEDIUM RISK"}
-              </Badge>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px", fontSize: "14px" }}>
-              <div style={{ background: "var(--bg-surface)", padding: "14px 16px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-color)" }}>
-                <strong style={{ color: "var(--color-primary)" }}>Target Role Alignment:</strong> Senior Backend Architect (88% Readiness Score)
-              </div>
-              <div style={{ background: "var(--bg-surface)", padding: "14px 16px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-color)" }}>
-                <strong style={{ color: "var(--color-primary)" }}>Completion Forecast:</strong> On track to achieve certification in 3 weeks at 2.5 hrs/day
-              </div>
-            </div>
-          </Card>
-
-          <Card>
-            <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px" }}>
-              <Calendar size={20} color="var(--color-primary)" /> Today's Suggested Learning Tasks
-            </h3>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "var(--bg-surface-elevated)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-color)" }}>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "14px" }}>Task 1: Complete FastAPI Async Endpoints Lab</div>
-                  <div className="text-caption">45 mins • Course: Python & FastAPI</div>
-                </div>
-                <Badge variant="glow">HIGH PRIORITY</Badge>
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "var(--bg-surface-elevated)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-color)" }}>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "14px" }}>Task 2: Review PostgreSQL Indexing & Tuning</div>
-                  <div className="text-caption">30 mins • Lab: Database Migrations</div>
-                </div>
-                <Badge variant="outline">RECOMMENDED</Badge>
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        {/* Continue Learning Grid */}
-        <div style={{ marginTop: "36px" }}>
+      {/* Continue Learning Grid */}
+      {!loading && activeEnrollments.length > 0 && (
+        <div>
           <SectionHeader
             title="Continue Learning"
-            subtitle="Resume active module paths where you left off"
+            subtitle="Resume active modules where you left off"
             action={
-              <Button variant="ghost" onClick={() => navigate("/my-learning")}>
-                View All <ArrowRight size={16} />
+              <Button variant="ghost" size="sm" onClick={() => navigate("/my-learning")}>
+                View All <ArrowRight size={14} />
               </Button>
             }
           />
 
-          {activeEnrollments.length === 0 ? (
-            <Card style={{ textAlign: "center", padding: "40px" }}>
-              <p style={{ color: "var(--text-muted)" }}>No active course progress. Browse catalog to start learning!</p>
-              <Button style={{ marginTop: "14px" }} onClick={() => navigate("/courses")}>
-                Browse Catalog
-              </Button>
-            </Card>
-          ) : (
-            <div className="dash-continue-grid">
-              {activeEnrollments.map((item) => {
-                const course = item.course || {};
-                const progress = item.progress_percentage || 0;
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {activeEnrollments.slice(0, 3).map((item) => {
+              const course = item.course || {};
+              const progress = Math.max(0, Math.min(100, item.progress_percentage || 0));
 
-                return (
-                  <Card key={item.id} hoverEffect style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-                    <div>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
-                        <h4 className="text-card-title">{course.title || "Course"}</h4>
-                        <Badge variant="indigo">{course.category || "General"}</Badge>
-                      </div>
-                      <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "16px" }}>
-                        {course.description}
-                      </p>
+              return (
+                <Card key={item.id} hoverEffect className="flex flex-col justify-between">
+                  <div>
+                    <div className="mb-2.5 flex items-start justify-between gap-2">
+                      <h4 className="text-base font-semibold tracking-tight text-ink">
+                        {course.title || "Course"}
+                      </h4>
+                      <Badge variant="outline">{course.category || "General"}</Badge>
+                    </div>
+                    <p className="mb-4 text-sm text-ink-secondary">{course.description}</p>
+                  </div>
+
+                  <div className="mt-auto">
+                    <div className="mb-1.5 flex justify-between text-xs text-ink-secondary tabular-nums">
+                      <span>Progress</span>
+                      <span className="font-semibold text-ink">{progress}%</span>
                     </div>
 
-                    <div style={{ marginTop: "auto" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", fontWeight: 600, marginBottom: "6px" }}>
-                        <span>Progress</span>
-                        <span>{progress}%</span>
-                      </div>
-
-                      <div style={{ height: "8px", background: "var(--border-color)", borderRadius: "var(--radius-full)", overflow: "hidden", marginBottom: "16px" }}>
-                        <div style={{ height: "100%", width: `${progress}%`, background: "var(--gradient-cta)", borderRadius: "var(--radius-full)" }} />
-                      </div>
-
-                      <Button icon={PlayCircle} style={{ width: "100%" }} onClick={() => navigate("/my-learning")}>
-                        Resume Module
-                      </Button>
+                    <div className="mb-3.5 h-1.5 overflow-hidden rounded-full border border-hairline bg-elevated">
+                      <div
+                        className="h-full rounded-full bg-accent transition-all duration-300"
+                        style={{ width: `${progress}%` }}
+                      />
                     </div>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
+
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={PlayCircle}
+                      className="w-full"
+                      onClick={() => navigate("/my-learning")}
+                    >
+                      Resume Module
+                    </Button>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
         </div>
-      </div>
-    </AppLayout>
+      )}
+    </div>
   );
 }
 

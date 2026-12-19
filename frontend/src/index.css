@@ -1,155 +1,114 @@
-@import "./styles/theme.css";
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
-/* App Shell Layout Grid */
-.app-shell {
-  display: flex;
-  min-height: 100dvh;
-  background-color: var(--bg-app);
+:root {
+  color-scheme: light;
+
+  --th-canvas: #f6f7f9;
+  --th-app: #f6f7f9;
+  --th-surface: #ffffff;
+  --th-elevated: #f1f3f5;
+  --th-hairline: #e4e4e7;
+  --th-hairline-hover: #d4d4d8;
+  --th-hairline-active: rgba(234, 88, 12, 0.35);
+
+  --th-ink: #09090b;
+  --th-ink-secondary: #52525b;
+  --th-ink-muted: #71717a;
+  --th-ink-tertiary: #a1a1aa;
+
+  --th-accent: #ea580c;
+  --th-accent-label: #c2410c;
+  --th-emerald: #059669;
+  --th-amber: #d97706;
+  --th-danger: #dc2626;
+  --th-info: #2563eb;
+
+  --th-chart-grid: rgba(9, 9, 11, 0.08);
+  --th-tooltip-bg: #ffffff;
+  --th-tooltip-border: #e4e4e7;
+  --th-tooltip-text: #09090b;
 }
 
-.main-content-wrapper {
-  flex: 1;
-  margin-left: var(--sidebar-width);
-  margin-top: var(--topbar-height);
-  padding: var(--space-8) var(--space-8) 60px var(--space-8);
-  transition: margin-left var(--duration-base) var(--ease-spring);
-  min-width: 0;
+.dark {
+  color-scheme: dark;
+
+  --th-canvas: #08090a;
+  --th-app: #08090a;
+  --th-surface: #0d0e11;
+  --th-elevated: #121317;
+  --th-hairline: rgba(255, 255, 255, 0.1);
+  --th-hairline-hover: rgba(255, 255, 255, 0.2);
+  --th-hairline-active: rgba(249, 115, 22, 0.45);
+
+  --th-ink: #ffffff;
+  --th-ink-secondary: #a1a1aa;
+  --th-ink-muted: #71717a;
+  --th-ink-tertiary: #52525b;
+
+  --th-accent: #ea580c;
+  --th-accent-label: #f59e0b;
+  --th-emerald: #10b981;
+  --th-amber: #f59e0b;
+  --th-danger: #ef4444;
+  --th-info: #3b82f6;
+
+  --th-chart-grid: rgba(255, 255, 255, 0.06);
+  --th-tooltip-bg: #0d0e11;
+  --th-tooltip-border: rgba(255, 255, 255, 0.14);
+  --th-tooltip-text: #f5f5f5;
 }
 
-.app-container-1400 {
-  max-width: 1400px;
-  margin: 0 auto;
-  width: 100%;
+@theme {
+  --color-canvas: var(--th-canvas);
+  --color-app: var(--th-app);
+  --color-surface: var(--th-surface);
+  --color-elevated: var(--th-elevated);
+
+  --color-ink: var(--th-ink);
+  --color-ink-secondary: var(--th-ink-secondary);
+  --color-ink-muted: var(--th-ink-muted);
+  --color-ink-tertiary: var(--th-ink-tertiary);
+
+  --color-accent: var(--th-accent);
+  --color-accent-label: var(--th-accent-label);
+  --color-chat-blue: #2563eb;
+  --color-chat-violet: #7c3aed;
+
+  --color-emerald: var(--th-emerald);
+  --color-amber: var(--th-amber);
+  --color-danger: var(--th-danger);
+  --color-info: var(--th-info);
+
+  --color-chart-orange: #ea580c;
+  --color-chart-blue: #3b82f6;
+  --color-chart-emerald: #059669;
+  --color-chart-pink: #ec4899;
+
+  --color-hairline: var(--th-hairline);
+  --color-hairline-hover: var(--th-hairline-hover);
+  --color-hairline-active: var(--th-hairline-active);
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Space Grotesk", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-pixel: "Silkscreen", "JetBrains Mono", monospace;
+  --font-serif: "Newsreader", Georgia, serif;
 }
 
-.main-content-wrapper.sidebar-collapsed {
-  margin-left: var(--sidebar-collapsed-width);
-}
-
-@media (max-width: 1024px) {
-  .main-content-wrapper {
-    margin-left: var(--sidebar-collapsed-width);
-    padding: var(--space-6) var(--space-4) 40px var(--space-4);
-  }
-}
-
-/* Animations */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.7; transform: scale(0.96); }
-}
-
-@keyframes pulseGlow {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.6; transform: scale(1.12); }
-}
-
-.pulse-active-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--color-success);
-  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
-  animation: pulseGlow 2.5s infinite var(--ease-spring);
-}
-
-/* Light Theme Card Surface Utility */
-.light-card-surface {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  transition: all var(--duration-fast) var(--ease-spring);
-}
-
-.light-card-surface:hover {
-  border-color: var(--border-color-hover);
-  box-shadow: var(--shadow-md);
-}
-
-/* Form Controls */
-.form-control {
-  width: 100%;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  border-radius: var(--radius-sm);
-  padding: 10px 14px;
-  font-size: 0.9rem;
-  font-family: var(--font-sans);
-  font-weight: 500;
-  outline: none;
-  transition: all var(--duration-fast) var(--ease-spring);
-  box-shadow: var(--shadow-xs);
-}
-
-.form-control:focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-light);
-}
-
-.form-control::placeholder {
-  color: var(--text-tertiary);
-}
-
-/* Modal Backdrop */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.4);
-  backdrop-filter: blur(6px);
-  z-index: 2000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-5);
-  animation: fadeIn 0.2s var(--ease-spring);
-}
-
-.modal-content {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xl);
-  width: 100%;
-  max-width: 540px;
-  padding: var(--space-8);
-  position: relative;
-  color: var(--text-primary);
-}
-
-@media print {
-  .app-sidebar,
-  .app-topbar,
-  .no-print {
-    display: none !important;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--th-canvas);
+    color: var(--th-ink);
+    font-family: var(--font-sans);
   }
 
-  .main-content-wrapper {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  .modal-backdrop {
-    position: static;
-    background: none;
-    backdrop-filter: none;
-    padding: 0;
-  }
-
-  .certificate-print-root {
-    box-shadow: none !important;
-    border: none !important;
-    max-width: 100% !important;
+  body {
+    margin: 0;
+    background-color: var(--th-canvas);
+    color: var(--th-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }

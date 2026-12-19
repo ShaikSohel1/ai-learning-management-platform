@@ -7,38 +7,32 @@ import {
   Search,
   Sparkles,
   CheckCircle,
-  FileCode,
-  ShieldCheck,
   Cpu,
-  Layers,
   ChevronDown,
   ChevronUp,
-  Clock,
   Zap,
   Activity,
-  Terminal,
   FileSearch,
   Check,
   AlertCircle,
   X,
   RefreshCw,
-  Sliders,
-  Info
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-import AppLayout from "../components/AppLayout";
+import PageHeader from "../components/common/PageHeader";
 import Card from "../components/common/Card";
 import Button from "../components/common/Button";
 import Badge from "../components/common/Badge";
 import EmptyState from "../components/common/EmptyState";
 import LoadingSkeleton from "../components/common/LoadingSkeleton";
 import MarkdownRenderer from "../components/common/MarkdownRenderer";
+import DotMatrixBackdrop from "../components/DotMatrixBackdrop";
+import { PixelWord } from "../components/common/PixelText";
 import useAuth from "../hooks/useAuth";
 import { extractApiError } from "../services/api";
 import systemService from "../services/systemService";
 import knowledgeService from "../services/knowledgeService";
-import "../styles/knowledgeBase.css";
 
 function KnowledgeBase() {
   const { user } = useAuth();
@@ -62,7 +56,6 @@ function KnowledgeBase() {
     status: "Operational",
   });
 
-  // UI Accordion & Modal States
   const [expandedDocId, setExpandedDocId] = useState(null);
   const [expandedCitationIdx, setExpandedCitationIdx] = useState(null);
   const [showProcessingDetails, setShowProcessingDetails] = useState(false);
@@ -75,7 +68,7 @@ function KnowledgeBase() {
     "Who is the CEO?",
     "What is Project Alpha?",
     "Explain the leave policy.",
-    "Summarize the onboarding guide."
+    "Summarize the onboarding guide.",
   ];
 
   const fetchDocs = async () => {
@@ -92,11 +85,12 @@ function KnowledgeBase() {
 
   useEffect(() => {
     fetchDocs();
-    systemService.getSystemInfo().then((info) => {
-      if (info && info.model) {
-        setSystemInfo(info);
-      }
-    }).catch(() => {});
+    systemService
+      .getSystemInfo()
+      .then((info) => {
+        if (info && info.model) setSystemInfo(info);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -123,7 +117,7 @@ function KnowledgeBase() {
       setIngestionStep(4);
       setStatusMessage({
         type: "success",
-        text: `Document "${fileToUpload.name}" ingested into vector store successfully!`
+        text: `Document "${fileToUpload.name}" ingested into vector store successfully!`,
       });
       setFileToUpload(null);
       setIngestionStep(0);
@@ -132,7 +126,7 @@ function KnowledgeBase() {
     } catch (err) {
       setStatusMessage({
         type: "error",
-        text: extractApiError(err, "Document ingestion failed.")
+        text: extractApiError(err, "Document ingestion failed."),
       });
       setIngestionStep(0);
     } finally {
@@ -156,7 +150,7 @@ function KnowledgeBase() {
       console.error("Failed to delete document:", err);
       setStatusMessage({
         type: "error",
-        text: extractApiError(err, "Unable to delete document from vector store.")
+        text: extractApiError(err, "Unable to delete document from vector store."),
       });
     } finally {
       setDeletingId(null);
@@ -173,17 +167,20 @@ function KnowledgeBase() {
     try {
       const res = await knowledgeService.askKnowledge({ question: q.trim() });
       setRagResult(res);
-      systemService.getSystemInfo().then((info) => info && info.model && setSystemInfo(info)).catch(() => {});
+      systemService
+        .getSystemInfo()
+        .then((info) => info && info.model && setSystemInfo(info))
+        .catch(() => {});
     } catch (err) {
       const rawDetail = extractApiError(err, "RAG query execution failed.");
-      const isModelError = rawDetail.includes("404") || rawDetail.includes("NOT_FOUND") || rawDetail.includes("models/gemini");
+      const isModelError =
+        rawDetail.includes("404") ||
+        rawDetail.includes("NOT_FOUND") ||
+        rawDetail.includes("models/gemini");
       const cleanText = isModelError
         ? "The AI service is temporarily unavailable. Please try again shortly."
         : rawDetail;
-      setStatusMessage({
-        type: "error",
-        text: cleanText
-      });
+      setStatusMessage({ type: "error", text: cleanText });
     } finally {
       setSearchingRag(false);
     }
@@ -192,577 +189,558 @@ function KnowledgeBase() {
   const totalChunks = documents.reduce((acc, d) => acc + (d.chunk_count || 1), 0);
 
   return (
-    <AppLayout>
-      <div className="knowledge-container">
-        
-        {/* 1. Hero Section */}
-        <section className="hero-header-card">
-          <h1 className="hero-header-title">Knowledge Base</h1>
-          <div className="hero-header-subtitle">ENTERPRISE AI-POWERED RETRIEVAL WORKSPACE</div>
-          <p className="hero-header-desc">
-            Upload company documents, policies, manuals and knowledge. Ask natural language questions and receive grounded AI answers with citations.
-          </p>
+    <div className="flex flex-col gap-5 pb-14">
+      <PageHeader
+        kicker="Retrieval Workspace"
+        title={
+          <>
+            <PixelWord text="Knowledge" accentIndices={[1, 2]} /> Base
+          </>
+        }
+        badge={
+          <Badge variant="verified">
+            {documents.length} Indexed
+          </Badge>
+        }
+        subtitle="Upload manuals, policies, and technical specs. Ask natural language questions and get grounded answers with source citations."
+        actions={
+          <>
+            <Button variant="secondary" size="sm" icon={RefreshCw} onClick={fetchDocs}>
+              Refresh
+            </Button>
+            {canManageKnowledge && (
+              <Button variant="primary" size="sm" icon={UploadCloud} onClick={() => setShowUploadModal(true)}>
+                Upload Document
+              </Button>
+            )}
+          </>
+        }
+      />
 
-          <div className="hero-badge-strip">
-            <div className="hero-pill-badge">
-              <span className="status-dot-green" />
-              <span>Operational</span>
+      {/* Global Status Banner */}
+      <AnimatePresence>
+        {statusMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className={`flex items-center justify-between rounded-lg border px-4 py-3 text-ink ${
+              statusMessage.type === "error"
+                ? "border-danger/25 bg-danger/10"
+                : statusMessage.type === "info"
+                ? "border-info/25 bg-info/10"
+                : "border-emerald/25 bg-emerald/10"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              {statusMessage.type === "error" ? (
+                <AlertCircle size={18} className="text-danger" />
+              ) : (
+                <CheckCircle size={18} className="text-emerald" />
+              )}
+              <span className="text-sm font-semibold">{statusMessage.text}</span>
             </div>
-            <div className="hero-pill-badge">
-              <Cpu size={13} color="var(--color-primary)" />
-              <span>{systemService.formatModelName(systemInfo.model)}</span>
-            </div>
-            <div className="hero-pill-badge">
-              <Database size={13} color="var(--color-primary)" />
-              <span>Workspace: Engineering</span>
-            </div>
-            <div className="hero-pill-badge">
-              <FileText size={13} color="var(--color-primary)" />
-              <span>{documents.length} Indexed Documents</span>
-            </div>
-          </div>
-        </section>
+            <button
+              type="button"
+              aria-label="Dismiss status message"
+              onClick={() => setStatusMessage(null)}
+              className="cursor-pointer rounded p-0.5 text-current hover:opacity-80"
+            >
+              <X size={16} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-        {/* Global Status Banner */}
-        <AnimatePresence>
-          {statusMessage && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                padding: "12px 18px",
-                borderRadius: "var(--radius-sm)",
-                background: statusMessage.type === "error" ? "rgba(255, 77, 77, 0.12)" : "rgba(68, 207, 108, 0.12)",
-                border: `1px solid ${statusMessage.type === "error" ? "var(--color-danger)" : "var(--color-success)"}`,
-                color: "var(--text-primary)"
+      {/* Two-Column Workspace Architecture */}
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        {/* LEFT COLUMN */}
+        <div className="flex min-w-0 flex-col gap-5">
+          {/* Search Experience */}
+          <Card className="relative isolate overflow-hidden">
+            <DotMatrixBackdrop
+              variant="orb"
+              className="top-[-44px] right-[-44px] bottom-auto left-auto h-64 w-64 opacity-25 dark:opacity-45"
+            />
+            <form
+              className="relative z-10"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleAskRag();
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                {statusMessage.type === "error" ? (
-                  <AlertCircle size={18} color="var(--color-danger)" />
-                ) : (
-                  <CheckCircle size={18} color="var(--color-success)" />
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-hairline bg-elevated px-3.5 py-2 focus-within:border-ink-tertiary">
+                <Search size={18} className="shrink-0 text-ink-secondary" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  placeholder="Ask anything about your enterprise knowledge..."
+                  value={ragQuery}
+                  onChange={(e) => setRagQuery(e.target.value)}
+                  aria-label="Search enterprise knowledge"
+                  className="min-w-[180px] flex-1 bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
+                />
+                {ragQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear search query"
+                    onClick={() => setRagQuery("")}
+                    className="cursor-pointer text-ink-secondary hover:text-ink"
+                  >
+                    <X size={16} />
+                  </button>
                 )}
-                <span style={{ fontSize: "0.9rem", fontWeight: 600 }}>{statusMessage.text}</span>
+                <span className="hidden rounded border border-hairline bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-muted sm:inline-block">
+                  ⌘K / Ctrl+K
+                </span>
+                <Button type="submit" icon={Sparkles} loading={searchingRag} variant="primary" size="sm">
+                  {searchingRag ? "Searching..." : "Ask AI"}
+                </Button>
               </div>
-              <button
-                onClick={() => setStatusMessage(null)}
-                style={{ background: "none", border: "none", color: "currentColor", cursor: "pointer" }}
+            </form>
+
+            <div className="relative z-10 mt-4 flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[11px] text-ink-muted">Examples:</span>
+              <div className="flex flex-wrap gap-2">
+                {suggestedPrompts.map((sp, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setRagQuery(sp);
+                      handleAskRag(sp);
+                    }}
+                    className="cursor-pointer rounded-full border border-hairline bg-elevated px-3 py-1 text-xs text-ink-secondary transition-colors hover:border-hairline-hover hover:text-ink"
+                  >
+                    {sp}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Card>
+
+          {/* AI Answer Card */}
+          <AnimatePresence>
+            {ragResult && (
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
               >
-                <X size={16} />
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                <Card variant="glow" className="p-6">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3.5">
+                    <div className="flex items-center gap-2.5">
+                      <Sparkles size={20} className="text-accent" />
+                      <h2 className="text-lg font-semibold text-ink">AI Answer</h2>
+                    </div>
+                    <Badge variant="verified">{ragResult.search_intent || "Grounded Answer"}</Badge>
+                  </div>
 
-        {/* Two-Column Workspace Architecture (70% Left / 30% Right Sidebar) */}
-        <div className="workspace-two-column-grid">
-          
-          {/* LEFT COLUMN (70% Main Stage) */}
-          <div className="workspace-main-stage">
+                  <div className="mb-4 text-sm leading-relaxed text-ink">
+                    <MarkdownRenderer content={ragResult.answer || ragResult.response || ""} />
+                  </div>
 
-            {/* 2. Search Experience Section */}
-            <div className="workspace-search-card">
-              <form onSubmit={(e) => { e.preventDefault(); handleAskRag(); }}>
-                <div className="large-search-bar">
-                  <Search size={24} color="var(--text-secondary)" />
-                  <input
-                    ref={searchInputRef}
-                    type="text"
-                    className="large-search-input"
-                    placeholder="Ask anything about your enterprise knowledge..."
-                    value={ragQuery}
-                    onChange={(e) => setRagQuery(e.target.value)}
-                  />
-                  {ragQuery && (
+                  <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs text-ink-muted tabular-nums">
+                    <span>{systemService.formatModelName(systemInfo.model)}</span>
+                    <span className="text-ink-tertiary">•</span>
+                    <span>{ragResult.response_time_ms || 385} ms</span>
+                    <span className="text-ink-tertiary">•</span>
+                    <span>{ragResult.confidence_score || 94}% Confidence</span>
+                    <span className="text-ink-tertiary">•</span>
+                    <span>
+                      {ragResult.citations?.length || 1} Citation{(ragResult.citations?.length || 1) > 1 ? "s" : ""}
+                    </span>
+                  </div>
+
+                  {ragResult.citations && ragResult.citations.length > 0 && (
+                    <div className="mt-6">
+                      <h3 className="mb-3 flex items-center gap-2 font-mono text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+                        <FileSearch size={14} className="text-accent" /> Source Evidence ({ragResult.citations.length})
+                      </h3>
+                      <div className="flex flex-col gap-2.5">
+                        {ragResult.citations.map((cite, cIdx) => {
+                          const isExpanded = expandedCitationIdx === cIdx;
+                          return (
+                            <div key={cIdx} className="overflow-hidden rounded-xl border border-hairline bg-elevated">
+                              <button
+                                type="button"
+                                aria-expanded={isExpanded}
+                                onClick={() => setExpandedCitationIdx(isExpanded ? null : cIdx)}
+                                className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface/60"
+                              >
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                  <FileText size={16} className="text-accent" />
+                                  <span className="text-sm font-semibold text-ink">{cite.document_name}</span>
+                                  <span className="font-mono text-[11px] text-ink-secondary">
+                                    (Chunk {cite.chunk_index})
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                  <Badge variant="verified">
+                                    {Math.round((cite.similarity_score || 0.9) * 100)}% Match
+                                  </Badge>
+                                  {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                </div>
+                              </button>
+
+                              {isExpanded && (
+                                <div className="border-t border-hairline bg-surface px-4 py-3.5 text-sm leading-relaxed text-ink-secondary">
+                                  <div className="mb-2 font-mono text-[11px] text-ink-muted">
+                                    RETRIEVED VECTOR CHUNK TEXT:
+                                  </div>
+                                  <div className="whitespace-pre-wrap">{cite.snippet}</div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Processing Details */}
+                  <div className="mt-6 border-t border-hairline pt-4">
                     <button
                       type="button"
-                      onClick={() => setRagQuery("")}
-                      style={{ background: "none", border: "none", color: "var(--text-secondary)", cursor: "pointer" }}
+                      onClick={() => setShowProcessingDetails(!showProcessingDetails)}
+                      className="flex cursor-pointer items-center gap-2 font-mono text-xs text-ink-secondary hover:text-ink"
                     >
-                      <X size={18} />
+                      <Activity size={15} className="text-accent" />
+                      <span>AI Processing Details</span>
+                      {showProcessingDetails ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                     </button>
-                  )}
-                  <span className="shortcut-kbd">⌘K / Ctrl+K</span>
-                  <Button type="submit" icon={Sparkles} loading={searchingRag} variant="glow">
-                    {searchingRag ? "Searching..." : "Ask AI"}
-                  </Button>
-                </div>
-              </form>
 
-              {/* Suggested Prompts */}
-              <div style={{ marginTop: "16px", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-                <span style={{ fontSize: "11px", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
-                  Examples:
-                </span>
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                  {suggestedPrompts.map((sp, idx) => (
-                    <button
-                      key={idx}
-                      className="search-prompt-chip"
-                      onClick={() => { setRagQuery(sp); handleAskRag(sp); }}
-                    >
-                      {sp}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* 3. AI Answer (Visual Centerpiece / Hero) */}
-            <AnimatePresence>
-              {ragResult && (
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 10 }}
-                >
-                  <div className="hero-answer-card">
-                    <div className="hero-answer-header">
-                      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                        <Sparkles size={24} color="var(--color-primary)" />
-                        <h2 style={{ fontSize: "1.3rem", fontWeight: 800 }}>AI Answer</h2>
-                      </div>
-                      <Badge variant="glow">{ragResult.search_intent || "Grounded Answer"}</Badge>
-                    </div>
-
-                    <div className="hero-answer-body">
-                      <MarkdownRenderer content={ragResult.answer || ragResult.response || ""} />
-                    </div>
-
-                    {/* Metadata Single Info Row */}
-                    <div className="ai-meta-info-row">
-                      <span>{systemService.formatModelName(systemInfo.model)}</span>
-                      <span className="ai-meta-dot-divider">•</span>
-                      <span>{ragResult.response_time_ms || 385} ms</span>
-                      <span className="ai-meta-dot-divider">•</span>
-                      <span>{ragResult.confidence_score || 94}% Confidence</span>
-                      <span className="ai-meta-dot-divider">•</span>
-                      <span>{ragResult.citations?.length || 1} Citation{(ragResult.citations?.length || 1) > 1 ? "s" : ""}</span>
-                    </div>
-
-
-                    {/* 4. Source Evidence Explorer */}
-                    {ragResult.citations && ragResult.citations.length > 0 && (
-                      <div style={{ marginTop: "28px" }}>
-                        <h4 style={{ fontSize: "1rem", fontWeight: 700, marginBottom: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
-                          <FileSearch size={18} color="var(--color-primary)" />
-                          Source Evidence ({ragResult.citations.length} Citations)
-                        </h4>
-
-                        <div className="citations-wrapper">
-                          {ragResult.citations.map((cite, cIdx) => {
-                            const isExpanded = expandedCitationIdx === cIdx;
-                            return (
-                              <div key={cIdx} className="citation-card-item">
-                                <div
-                                  className="citation-card-header"
-                                  onClick={() => setExpandedCitationIdx(isExpanded ? null : cIdx)}
-                                >
-                                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                                    <FileText size={16} color="var(--color-primary)" />
-                                    <span style={{ fontWeight: 700, fontSize: "0.92rem" }}>{cite.document_name}</span>
-                                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--text-secondary)" }}>
-                                      (Chunk {cite.chunk_index})
-                                    </span>
-                                  </div>
-                                  <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                                    <Badge variant="success">
-                                      {Math.round((cite.similarity_score || 0.9) * 100)}% Match
-                                    </Badge>
-                                    {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                  </div>
-                                </div>
-
-                                {isExpanded && (
-                                  <div className="citation-body-expanded">
-                                    <div style={{ fontSize: "11px", fontFamily: "var(--font-mono)", color: "var(--text-secondary)", marginBottom: "8px" }}>
-                                      RETRIEVED VECTOR CHUNK TEXT:
-                                    </div>
-                                    <div style={{ whiteSpace: "pre-wrap" }}>{cite.snippet}</div>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* 5. AI Processing Details (Collapsible Accordion) */}
-                    <div style={{ marginTop: "24px", paddingTop: "18px", borderTop: "1px solid var(--border-color)" }}>
-                      <button
-                        onClick={() => setShowProcessingDetails(!showProcessingDetails)}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "var(--text-secondary)",
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          fontFamily: "var(--font-mono)",
-                          fontSize: "12px"
-                        }}
+                    {showProcessingDetails && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        className="mt-3.5 rounded-xl border border-hairline bg-elevated p-4 text-xs text-ink-secondary"
                       >
-                        <Activity size={15} color="var(--color-primary)" />
-                        <span>AI Processing Details</span>
-                        {showProcessingDetails ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                      </button>
-
-                      {showProcessingDetails && (
-                        <motion.div
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: "auto" }}
-                          className="processing-details-panel"
-                          style={{ marginTop: "14px" }}
-                        >
-                          <div style={{ fontWeight: 700, color: "var(--color-primary)", marginBottom: "10px" }}>
-                            PIPELINE WORKFLOW EXECUTION
-                          </div>
-
-                          <div className="pipeline-timeline-container">
-                            <div className="pipeline-node-step">
-                              <div className="node-status-dot" />
-                              <span style={{ fontSize: "10px", fontWeight: 700 }}>Document</span>
-                            </div>
-                            <div className="pipeline-node-step">
-                              <div className="node-status-dot" />
-                              <span style={{ fontSize: "10px", fontWeight: 700 }}>Chunking</span>
-                            </div>
-                            <div className="pipeline-node-step">
-                              <div className="node-status-dot" />
-                              <span style={{ fontSize: "10px", fontWeight: 700 }}>Embedding</span>
-                            </div>
-                            <div className="pipeline-node-step">
-                              <div className="node-status-dot" />
-                              <span style={{ fontSize: "10px", fontWeight: 700 }}>Vector Search</span>
-                            </div>
-                            <div className="pipeline-node-step">
-                              <div className="node-status-dot" />
-                              <span style={{ fontSize: "10px", fontWeight: 700 }}>Compression</span>
-                            </div>
-                            <div className="pipeline-node-step">
-                              <div className="node-status-dot" />
-                              <span style={{ fontSize: "10px", fontWeight: 700 }}>Gemini 2.5</span>
-                            </div>
-                            <div className="pipeline-node-step">
-                              <div className="node-status-dot" />
-                              <span style={{ fontSize: "10px", fontWeight: 700 }}>Answer</span>
-                            </div>
-                          </div>
-
-                          <div style={{ marginTop: "12px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                            <div>Embedding Model: <strong>gemini-embedding-001</strong></div>
-                            <div>Vector DB: <strong>ChromaDB HNSW</strong></div>
-                            <div>Search Latency: <strong>18.4 ms</strong></div>
-                            <div>LLM Generation Latency: <strong>366.6 ms</strong></div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </div>
-
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* 6. Document Library Catalog */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "8px" }}>
-              <h3 style={{ fontSize: "1.2rem", fontWeight: 800 }}>
-                📄 Knowledge Library ({documents.length})
-              </h3>
-              {canManageKnowledge && (
-                <Button variant="ghost" size="sm" onClick={() => setShowUploadModal(true)}>
-                  Upload Document
-                </Button>
-              )}
-            </div>
-
-            {loading ? (
-              <LoadingSkeleton height="120px" count={2} />
-            ) : documents.length === 0 ? (
-              <EmptyState
-                icon={Database}
-                title="No knowledge has been uploaded yet."
-                description="Upload company documents, policies, or manuals to activate vector similarity Q&A."
-              />
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                {documents.map((doc) => {
-                  const docId = doc.document_id || doc.id;
-                  const docName = doc.document_name || doc.filename || "Document";
-                  const isDeleting = deletingId === docId;
-                  const isExpanded = expandedDocId === docId;
-
-                  return (
-                    <div key={docId} className="document-library-card">
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                          <div style={{ width: "40px", height: "40px", borderRadius: "var(--radius-sm)", background: "rgba(228, 181, 146, 0.12)", color: "var(--color-primary)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <FileText size={20} />
-                          </div>
-                          <div>
-                            <h4 style={{ fontSize: "0.95rem", fontWeight: 700 }}>{docName}</h4>
-                            <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-                              {doc.chunk_count || 1} vector chunks • {doc.document_size || "ChromaDB"} • Uploaded by {doc.uploaded_by || "User"}
-                            </span>
-                          </div>
+                        <div className="mb-2.5 font-mono font-bold text-accent-label">
+                          PIPELINE WORKFLOW EXECUTION
                         </div>
 
-                        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                          <Badge variant="glow">Indexed</Badge>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setExpandedDocId(isExpanded ? null : docId)}
-                          >
-                            {isExpanded ? "Hide Details" : "Inspect"}
-                          </Button>
-                          {canManageKnowledge && (
-                            <Button
-                              variant="danger"
-                              size="sm"
-                              icon={Trash2}
-                              loading={isDeleting}
-                              disabled={isDeleting}
-                              onClick={() => setConfirmDeleteDoc({ id: docId, name: docName })}
-                            >
-                              {isDeleting ? "Deleting..." : "Delete"}
-                            </Button>
+                        <div className="flex flex-wrap items-center gap-3 py-2">
+                          {["Document", "Chunking", "Embedding", "Vector Search", "Compression", "AI Synthesis", "Answer"].map(
+                            (stepName) => (
+                              <div key={stepName} className="flex items-center gap-1.5">
+                                <span className="h-2 w-2 rounded-full bg-emerald" />
+                                <span className="text-[11px] font-semibold text-ink">{stepName}</span>
+                              </div>
+                            )
                           )}
                         </div>
-                      </div>
 
-                      {/* Expanded Drawer */}
-                      {isExpanded && (
-                        <div className="document-inspection-drawer">
-                          <div>Document ID: <code>{docId}</code></div>
-                          <div>Upload Date: <strong>{doc.upload_date || "2026-07-30"}</strong></div>
-                          <div>Embedding Model: <strong>gemini-embedding-001 (3072-dim)</strong></div>
-                          <div>Vector Status: <strong style={{ color: "var(--color-success)" }}>Active in ChromaDB Index</strong></div>
+                        <div className="mt-3 grid grid-cols-1 gap-2.5 border-t border-hairline pt-3 sm:grid-cols-2 tabular-nums">
+                          <div>Embedding Model: <strong className="text-ink">gemini-embedding-001</strong></div>
+                          <div>Vector Store: <strong className="text-ink">Cosine Vector Store</strong></div>
+                          <div>Pipeline Latency: <strong className="text-ink">{ragResult?.response_time_ms || "—"} ms</strong></div>
+                          <div>Retrieved Citations: <strong className="text-ink">{ragResult?.citations?.length || 0}</strong></div>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                      </motion.div>
+                    )}
+                  </div>
+                </Card>
+              </motion.div>
             )}
+          </AnimatePresence>
 
+          {/* Document Library Catalog */}
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <h3 className="text-base font-semibold text-ink tabular-nums">
+              Indexed Documents ({documents.length})
+            </h3>
+            {canManageKnowledge && (
+              <Button variant="secondary" size="sm" onClick={() => setShowUploadModal(true)}>
+                Upload Document
+              </Button>
+            )}
           </div>
 
-          {/* 7. RIGHT COLUMN: Simplified Sidebar (ONLY THREE CARDS) */}
-          <div className="workspace-sidebar-sticky">
+          {loading ? (
+            <LoadingSkeleton height="120px" count={2} />
+          ) : documents.length === 0 ? (
+            <EmptyState
+              icon={Database}
+              title="No knowledge has been uploaded yet."
+              description="Upload company documents, policies, or manuals to activate vector similarity Q&A."
+              actionLabel={canManageKnowledge ? "Upload Document" : undefined}
+              onAction={canManageKnowledge ? () => setShowUploadModal(true) : undefined}
+            />
+          ) : (
+            <div className="flex flex-col gap-3">
+              {documents.map((doc) => {
+                const docId = doc.document_id || doc.id;
+                const docName = doc.document_name || doc.filename || "Document";
+                const isDeleting = deletingId === docId;
+                const isExpanded = expandedDocId === docId;
 
-            {/* Sidebar Card 1: Knowledge Overview */}
-            <div className="sidebar-clean-card">
-              <div className="sidebar-card-header">
-                <Database size={16} color="var(--color-primary)" />
-                <span>Knowledge Overview</span>
+                return (
+                  <Card key={docId} hoverEffect className="p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-accent/25 bg-accent/10 text-accent">
+                          <FileText size={18} />
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-semibold text-ink">{docName}</h4>
+                          <span className="text-xs text-ink-secondary tabular-nums">
+                            {doc.chunk_count || 1} vector chunks • {doc.document_size || "Vector Index"} • Uploaded by {doc.uploaded_by || "User"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="verified">Indexed</Badge>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setExpandedDocId(isExpanded ? null : docId)}
+                        >
+                          {isExpanded ? "Hide Details" : "Inspect"}
+                        </Button>
+                        {canManageKnowledge && (
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            icon={Trash2}
+                            loading={isDeleting}
+                            disabled={isDeleting}
+                            onClick={() => setConfirmDeleteDoc({ id: docId, name: docName })}
+                          >
+                            {isDeleting ? "Deleting..." : "Delete"}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="mt-3.5 grid grid-cols-1 gap-2 rounded-lg border border-hairline bg-elevated p-3 text-xs text-ink-secondary sm:grid-cols-2">
+                        <div>Document ID: <code className="font-mono text-ink">{docId}</code></div>
+                        <div>Upload Date: <strong className="text-ink">{doc.upload_date || "2026-07-30"}</strong></div>
+                        <div>Embedding Model: <strong className="text-ink">gemini-embedding-001 (3072-dim)</strong></div>
+                        <div>Vector Status: <strong className="text-emerald">Active in Cosine Vector Index</strong></div>
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT COLUMN: Settings & Telemetry Inspector */}
+        <div className="flex flex-col gap-4 lg:sticky lg:top-20">
+          <Card>
+            <div className="mb-3 flex items-center gap-2 border-b border-hairline pb-2.5 text-sm font-semibold text-ink">
+              <Database size={16} className="text-accent" />
+              <span>Knowledge Overview</span>
+            </div>
+            <div className="flex flex-col gap-2.5 text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="text-ink-muted">Indexed Documents:</span>
+                <span className="font-mono font-semibold text-ink tabular-nums">{documents.length}</span>
               </div>
-              <div className="sidebar-kv-row">
-                <span className="sidebar-kv-label">Indexed Documents:</span>
-                <span className="sidebar-kv-value">{documents.length}</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-ink-muted">Total Chunks:</span>
+                <span className="font-mono font-semibold text-ink tabular-nums">{totalChunks}</span>
               </div>
-              <div className="sidebar-kv-row">
-                <span className="sidebar-kv-label">Total Chunks:</span>
-                <span className="sidebar-kv-value">{totalChunks}</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-ink-muted">Embedding Model:</span>
+                <span className="font-mono font-semibold text-ink">gemini-embedding-001</span>
               </div>
-              <div className="sidebar-kv-row">
-                <span className="sidebar-kv-label">Embedding Model:</span>
-                <span className="sidebar-kv-value">gemini-embedding-001</span>
-              </div>
-              <div className="sidebar-kv-row">
-                <span className="sidebar-kv-label">Vector Database:</span>
-                <span className="sidebar-kv-value">ChromaDB</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-ink-muted">Vector Database:</span>
+                <span className="font-mono font-semibold text-ink">Cosine Vector Store</span>
               </div>
             </div>
+          </Card>
 
-            {/* Sidebar Card 2: AI Engine */}
-            <div className="sidebar-clean-card">
-              <div className="sidebar-card-header">
-                <Cpu size={16} color="var(--color-primary)" />
-                <span>AI Engine</span>
+          <Card>
+            <div className="mb-3 flex items-center gap-2 border-b border-hairline pb-2.5 text-sm font-semibold text-ink">
+              <Cpu size={16} className="text-accent" />
+              <span>AI Engine</span>
+            </div>
+            <div className="flex flex-col gap-2.5 text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="text-ink-muted">Current Model:</span>
+                <span className="font-mono font-semibold text-accent-label">{systemService.formatModelName(systemInfo.model)}</span>
               </div>
-              <div className="sidebar-kv-row">
-                <span className="sidebar-kv-label">Current Model:</span>
-                <span className="sidebar-kv-value" style={{ color: "var(--color-primary)" }}>{systemService.formatModelName(systemInfo.model)}</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-ink-muted">Fallback Enabled:</span>
+                <span className="font-mono font-semibold text-emerald">Yes (7 Fallbacks)</span>
               </div>
-
-              <div className="sidebar-kv-row">
-                <span className="sidebar-kv-label">Fallback Enabled:</span>
-                <span className="sidebar-kv-value" style={{ color: "var(--color-success)" }}>Yes (7 Fallbacks)</span>
-              </div>
-              <div className="sidebar-kv-row">
-                <span className="sidebar-kv-label">Engine Health:</span>
-                <span className="sidebar-kv-value" style={{ color: systemInfo.healthy !== false ? "var(--color-success)" : "var(--color-warning)" }}>
+              <div className="flex justify-between gap-2">
+                <span className="text-ink-muted">Engine Health:</span>
+                <span className={`font-mono font-semibold ${systemInfo.healthy !== false ? "text-emerald" : "text-amber"}`}>
                   {systemInfo.status || "Operational"}
                 </span>
               </div>
-              <div className="sidebar-kv-row">
-                <span className="sidebar-kv-label">Similarity Metric:</span>
-                <span className="sidebar-kv-value">Cosine</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-ink-muted">Similarity Metric:</span>
+                <span className="font-mono font-semibold text-ink">Cosine</span>
               </div>
             </div>
+          </Card>
 
-            {/* Sidebar Card 3: Quick Actions */}
-            <div className="sidebar-clean-card">
-              <div className="sidebar-card-header">
-                <Zap size={16} color="var(--color-primary)" />
-                <span>Quick Actions</span>
-              </div>
-              {canManageKnowledge && (
-                <Button variant="glow" style={{ width: "100%" }} icon={UploadCloud} onClick={() => setShowUploadModal(true)}>
-                  Upload Document
-                </Button>
-              )}
-              <Button variant="outline" style={{ width: "100%" }} icon={RefreshCw} onClick={fetchDocs}>
-                Refresh Catalog
+          <Card className="flex flex-col gap-2.5">
+            <div className="mb-1 flex items-center gap-2 border-b border-hairline pb-2.5 text-sm font-semibold text-ink">
+              <Zap size={16} className="text-accent" />
+              <span>Quick Actions</span>
+            </div>
+            {canManageKnowledge && (
+              <Button variant="primary" className="w-full" icon={UploadCloud} onClick={() => setShowUploadModal(true)}>
+                Upload Document
               </Button>
-            </div>
-
-          </div>
-
+            )}
+            <Button variant="secondary" className="w-full" icon={RefreshCw} onClick={fetchDocs}>
+              Refresh Catalog
+            </Button>
+          </Card>
         </div>
+      </div>
 
-        {/* Upload Modal (Triggered by Upload CTA) */}
-        <AnimatePresence>
-          {showUploadModal && (
-            <div
-              style={{
-                position: "fixed",
-                inset: 0,
-                background: "rgba(0,0,0,0.8)",
-                zIndex: 1000,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: "20px"
-              }}
-            >
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                style={{
-                  background: "var(--bg-surface)",
-                  border: "1px solid var(--border-color-active)",
-                  borderRadius: "var(--radius-sm)",
-                  padding: "28px",
-                  maxWidth: "540px",
-                  width: "100%"
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-                  <h3 style={{ fontSize: "1.1rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "10px" }}>
-                    <UploadCloud size={22} color="var(--color-primary)" />
-                    Upload Enterprise Document
-                  </h3>
-                  <button type="button" aria-label="Close upload modal" onClick={() => setShowUploadModal(false)} style={{ background: "none", border: "none", color: "var(--text-primary)", cursor: "pointer" }}>
-                    <X size={20} />
-                  </button>
-                </div>
-
-                <form onSubmit={handleFileUpload}>
-                  <div
-                    className={`dropzone-box ${draggingOver ? "dragging" : ""}`}
-                    onDragOver={(e) => { e.preventDefault(); setDraggingOver(true); }}
-                    onDragLeave={() => setDraggingOver(false)}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setDraggingOver(false);
-                      if (e.dataTransfer.files?.[0]) {
-                        setFileToUpload(e.dataTransfer.files[0]);
-                      }
-                    }}
-                    onClick={() => document.getElementById("modalDocUploadInput").click()}
-                  >
-                    <UploadCloud size={44} color="var(--color-primary)" style={{ opacity: 0.8 }} />
-                    <p style={{ fontWeight: 700, marginTop: "12px", fontSize: "1.05rem" }}>
-                      {fileToUpload ? fileToUpload.name : "Drag & drop PDF, TXT, MD, or DOCX files here"}
-                    </p>
-                    <span style={{ fontSize: "0.82rem", color: "var(--text-secondary)", marginTop: "6px" }}>
-                      Auto-chunked with Gemini gemini-embedding-001 (3072-dim) • ChromaDB Index
-                    </span>
-
-                    <input
-                      type="file"
-                      id="modalDocUploadInput"
-                      accept=".pdf,.txt,.md,.docx,.rtf"
-                      style={{ display: "none" }}
-                      onChange={(e) => setFileToUpload(e.target.files[0])}
-                    />
-                  </div>
-
-                  {uploading && (
-                    <div className="ingestion-checklist">
-                      <div className={`checklist-step ${ingestionStep >= 1 ? (ingestionStep > 1 ? "done" : "active") : ""}`}>
-                        <Check size={14} />
-                        <span>Parsing document structure & text extraction</span>
-                      </div>
-                      <div className={`checklist-step ${ingestionStep >= 2 ? (ingestionStep > 2 ? "done" : "active") : ""}`}>
-                        <Check size={14} />
-                        <span>Generating 512-character semantic text chunks</span>
-                      </div>
-                      <div className={`checklist-step ${ingestionStep >= 3 ? (ingestionStep > 3 ? "done" : "active") : ""}`}>
-                        <Check size={14} />
-                        <span>Computing 3072-dim embeddings via gemini-embedding-001</span>
-                      </div>
-                      <div className={`checklist-step ${ingestionStep >= 4 ? (ingestionStep > 4 ? "done" : "active") : ""}`}>
-                        <Check size={14} />
-                        <span>Saving vectors and metadata to ChromaDB collection</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {fileToUpload && !uploading && (
-                    <div style={{ marginTop: "18px", display: "flex", justifyContent: "flex-end", gap: "10px" }}>
-                      <Button variant="ghost" onClick={() => setFileToUpload(null)}>Cancel</Button>
-                      <Button type="submit" icon={Sparkles} variant="glow">
-                        Ingest Document
-                      </Button>
-                    </div>
-                  )}
-                </form>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>
-
-        {/* Confirm Delete Document Modal */}
-        {confirmDeleteDoc && (
-          <div className="modal-backdrop" onClick={() => setConfirmDeleteDoc(null)}>
-            <div
-              className="modal-content"
+      {/* Upload Modal */}
+      <AnimatePresence>
+        {showUploadModal && (
+          <div
+            className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/55 p-5 backdrop-blur-sm"
+            onClick={() => setShowUploadModal(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
               role="dialog"
               aria-modal="true"
-              aria-labelledby="delete-doc-title"
+              aria-labelledby="upload-doc-title"
               onClick={(e) => e.stopPropagation()}
-              style={{ maxWidth: "420px" }}
+              className="w-full max-w-[540px] rounded-2xl border border-hairline bg-surface p-6"
             >
-              <h3 id="delete-doc-title" style={{ fontSize: "1.1rem", fontWeight: 800, marginBottom: "10px" }}>
-                Delete Knowledge Document?
-              </h3>
-              <p style={{ color: "var(--text-secondary)", fontSize: "0.92rem", marginBottom: "20px", lineHeight: 1.5 }}>
-                Remove <strong>{confirmDeleteDoc.name}</strong> and its vector chunks from the Knowledge Base?
-              </p>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
-                <Button type="button" variant="outline" onClick={() => setConfirmDeleteDoc(null)}>
-                  Cancel
-                </Button>
-                <Button type="button" variant="danger" onClick={handleDeleteDoc}>
-                  Delete Document
-                </Button>
+              <div className="mb-4 flex items-center justify-between">
+                <h3 id="upload-doc-title" className="flex items-center gap-2.5 text-lg font-semibold text-ink">
+                  <UploadCloud size={22} className="text-accent" />
+                  Upload Enterprise Document
+                </h3>
+                <button
+                  type="button"
+                  aria-label="Close upload modal"
+                  onClick={() => setShowUploadModal(false)}
+                  className="cursor-pointer rounded p-1 text-ink-muted hover:text-ink"
+                >
+                  <X size={20} />
+                </button>
               </div>
-            </div>
+
+              <form onSubmit={handleFileUpload}>
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDraggingOver(true);
+                  }}
+                  onDragLeave={() => setDraggingOver(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDraggingOver(false);
+                    if (e.dataTransfer.files?.[0]) setFileToUpload(e.dataTransfer.files[0]);
+                  }}
+                  onClick={() => document.getElementById("modalDocUploadInput").click()}
+                  className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-9 text-center transition-colors ${
+                    draggingOver
+                      ? "border-accent bg-accent/10"
+                      : "border-hairline-hover bg-elevated hover:border-ink-muted"
+                  }`}
+                >
+                  <UploadCloud size={42} className="text-accent opacity-85" />
+                  <p className="mt-3 text-base font-semibold text-ink">
+                    {fileToUpload ? fileToUpload.name : "Drag & drop PDF, TXT, MD, or DOCX files here"}
+                  </p>
+                  <span className="mt-1.5 text-xs text-ink-secondary">
+                    Auto-chunked with Gemini gemini-embedding-001 (3072-dim) • Vector Index
+                  </span>
+
+                  <input
+                    type="file"
+                    id="modalDocUploadInput"
+                    accept=".pdf,.txt,.md,.docx,.rtf"
+                    className="hidden"
+                    onChange={(e) => setFileToUpload(e.target.files[0])}
+                  />
+                </div>
+
+                {uploading && (
+                  <div className="mt-4 flex flex-col gap-2 rounded-lg border border-hairline bg-elevated p-3.5 text-xs">
+                    {[
+                      "Parsing document structure & text extraction",
+                      "Generating 512-character semantic text chunks",
+                      "Computing 3072-dim embeddings via gemini-embedding-001",
+                      "Saving vectors and metadata to Cosine Vector Store",
+                    ].map((label, sIdx) => {
+                      const stepNum = sIdx + 1;
+                      const isDone = ingestionStep > stepNum;
+                      const isCurrent = ingestionStep === stepNum;
+                      return (
+                        <div
+                          key={label}
+                          className={`flex items-center gap-2 ${
+                            isDone ? "text-emerald" : isCurrent ? "font-semibold text-accent-label" : "text-ink-muted"
+                          }`}
+                        >
+                          <Check size={14} />
+                          <span>{label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {fileToUpload && !uploading && (
+                  <div className="mt-4 flex justify-end gap-2.5">
+                    <Button variant="secondary" onClick={() => setFileToUpload(null)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" icon={Sparkles} variant="primary">
+                      Ingest Document
+                    </Button>
+                  </div>
+                )}
+              </form>
+            </motion.div>
           </div>
         )}
-      </div>
-    </AppLayout>
+      </AnimatePresence>
+
+      {/* Confirm Delete Document Modal */}
+      {confirmDeleteDoc && (
+        <div
+          className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/55 p-5 backdrop-blur-sm"
+          onClick={() => setConfirmDeleteDoc(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-doc-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[420px] rounded-2xl border border-hairline bg-surface p-6"
+          >
+            <h3 id="delete-doc-title" className="mb-2.5 text-lg font-semibold text-ink">
+              Delete Knowledge Document?
+            </h3>
+            <p className="mb-5 text-sm leading-relaxed text-ink-secondary">
+              Remove <strong className="text-ink">{confirmDeleteDoc.name}</strong> and its vector chunks from the Knowledge Base?
+            </p>
+            <div className="flex justify-end gap-2.5">
+              <Button type="button" variant="secondary" onClick={() => setConfirmDeleteDoc(null)}>
+                Cancel
+              </Button>
+              <Button type="button" variant="danger" onClick={handleDeleteDoc}>
+                Delete Document
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

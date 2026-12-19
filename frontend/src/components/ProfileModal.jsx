@@ -3,6 +3,8 @@ import { Briefcase, ShieldCheck, X } from "lucide-react";
 import useAuth from "../hooks/useAuth";
 import Button from "./common/Button";
 import Badge from "./common/Badge";
+import ThemeToggle from "./common/ThemeToggle";
+import DotMatrixBackdrop from "./DotMatrixBackdrop";
 
 export function ProfileModal({ isOpen, onClose }) {
   const { user } = useAuth();
@@ -19,36 +21,30 @@ export function ProfileModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/55 p-5 backdrop-blur-sm"
+      onClick={onClose}
+    >
       <div
-        className="modal-content"
         role="dialog"
         aria-modal="true"
         aria-labelledby="profile-modal-title"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: "480px" }}
+        className="relative isolate w-full max-w-[480px] overflow-hidden rounded-2xl border border-hairline bg-surface p-6"
       >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <div
-              style={{
-                width: "44px",
-                height: "44px",
-                borderRadius: "50%",
-                background: "var(--gradient-cta)",
-                color: "white",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 800,
-                fontSize: "1.2rem",
-              }}
-            >
+        <DotMatrixBackdrop variant="corner" className="opacity-20 dark:opacity-50" />
+        <div className="relative z-10 mb-5 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10.5 w-10.5 items-center justify-center rounded-lg border border-accent/25 bg-accent/10 font-mono text-base font-semibold text-accent-label">
               {user?.name ? user.name[0].toUpperCase() : "U"}
             </div>
             <div>
-              <h3 id="profile-modal-title" style={{ fontSize: "1.15rem", fontWeight: 800 }}>{user?.name || "Learner User"}</h3>
-              <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>{user?.email || "user@company.com"}</span>
+              <h3 id="profile-modal-title" className="text-[1.08rem] font-semibold text-ink">
+                {user?.name || "Learner User"}
+              </h3>
+              <span className="font-mono text-xs text-ink-muted">
+                {user?.email || "user@company.com"}
+              </span>
             </div>
           </div>
 
@@ -56,31 +52,49 @@ export function ProfileModal({ isOpen, onClose }) {
             type="button"
             aria-label="Close profile modal"
             onClick={onClose}
-            style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }}
+            className="cursor-pointer rounded p-1 text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/25"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "24px" }}>
-          <div style={{ background: "var(--bg-surface-elevated)", padding: "12px 16px", borderRadius: "var(--radius-md)", border: "1px solid var(--border-color)" }}>
-            <span style={{ fontSize: "0.76rem", color: "var(--text-muted)", fontWeight: 600, display: "block" }}>Role & Permission</span>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "4px" }}>
-              <strong style={{ fontSize: "0.95rem" }}>{user?.role || "User"}</strong>
-              <Badge variant="purple" icon={ShieldCheck}>Verified JWT</Badge>
+        <div className="mb-5 flex flex-col gap-2.5">
+          <div className="rounded-lg border border-hairline bg-elevated px-3.5 py-3">
+            <span className="block font-mono text-[0.72rem] text-ink-muted">
+              Role &amp; Permission
+            </span>
+            <div className="mt-1 flex items-center justify-between">
+              <strong className="text-sm text-ink">{user?.role || "User"}</strong>
+              <Badge variant="verified" icon={ShieldCheck}>
+                Verified JWT
+              </Badge>
             </div>
           </div>
 
-          <div style={{ background: "var(--bg-surface-elevated)", padding: "12px 16px", borderRadius: "var(--radius-md)", border: "1px solid var(--border-color)" }}>
-            <span style={{ fontSize: "0.76rem", color: "var(--text-muted)", fontWeight: 600, display: "block" }}>Department & Designation</span>
-            <div style={{ fontSize: "0.95rem", fontWeight: 700, marginTop: "4px", display: "flex", alignItems: "center", gap: "6px" }}>
-              <Briefcase size={16} color="var(--color-primary)" />
+          <div className="rounded-lg border border-hairline bg-elevated px-3.5 py-3">
+            <span className="block font-mono text-[0.72rem] text-ink-muted">
+              Department &amp; Designation
+            </span>
+            <div className="mt-1 flex items-center gap-1.5 text-sm font-medium text-ink">
+              <Briefcase size={15} className="text-accent" />
               {user?.designation || "Enterprise Learner"} • {user?.department || "General"}
             </div>
           </div>
+
+          <div className="flex items-center justify-between rounded-lg border border-hairline bg-elevated px-3.5 py-3">
+            <div>
+              <span className="block font-mono text-[0.72rem] text-ink-muted">
+                Appearance
+              </span>
+              <span className="text-sm font-medium text-ink">
+                Light, Dark, or System
+              </span>
+            </div>
+            <ThemeToggle />
+          </div>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <div className="flex justify-end">
           <Button onClick={onClose} variant="primary">
             Close Profile
           </Button>
