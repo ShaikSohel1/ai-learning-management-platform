@@ -11,7 +11,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shaiksohel} -d ${POSTGRES_DB:-ai_learning_db}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shaiksohel} -d ${POSTGRES_DB:-ai_learning_db}" ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -42,7 +42,7 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8000/actuator/health || exit 1"]
+      test: [ "CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8000/actuator/health || exit 1" ]
       interval: 15s
       timeout: 5s
       start_period: 30s
