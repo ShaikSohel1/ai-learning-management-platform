@@ -74,6 +74,7 @@ export function TopBar({ collapsed, onOpenMobileMenu }) {
     switch (location.pathname) {
       case "/dashboard":
         return "Learning Overview";
+      case "/workspace/courses":
       case "/courses":
         return "Course Catalog";
       case "/ai":

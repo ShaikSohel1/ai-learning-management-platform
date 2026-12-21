@@ -31,7 +31,7 @@ export function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
 
   const navItems = [
     { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
-    { label: "Courses", path: "/courses", icon: BookOpen },
+    { label: "Courses", path: "/workspace/courses", icon: BookOpen },
     { label: "My Learning", path: "/my-learning", icon: GraduationCap },
     { label: "AI Tutor", path: "/ai", icon: Sparkles, badge: "AI" },
     { label: "Knowledge Base", path: "/knowledge", icon: Database },

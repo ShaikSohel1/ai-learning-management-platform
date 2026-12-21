@@ -1,6 +1,5 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import Layout from "../components/Layout";
 import Button from "../components/common/Button";
 import FeatureGrid from "../components/common/FeatureGrid";
 import { PixelWord } from "../components/common/PixelText";
@@ -55,7 +54,7 @@ const ABOUT_STATS = [
   { label: "AI Engine", value: "8 Agents" },
   { label: "Vector RAG", value: "3072-dim Cosine" },
   { label: "LLM Failover", value: "Groq · Gemini · OR" },
-  { label: "Architecture", value: "Spring Boot 3 + React" },
+  { label: "Architecture", value: "Spring Boot 4.2 + React" },
 ];
 
 export function About() {
@@ -63,7 +62,7 @@ export function About() {
   const navigate = useNavigate();
 
   return (
-    <Layout maxWidth={false}>
+    <>
       <section className="mx-auto max-w-4xl px-6 pt-20 pb-16 text-center">
         <span className="mb-3 block text-xs font-medium tracking-[0.02em] text-accent-label">
           About Tracepath
@@ -95,14 +94,14 @@ export function About() {
           <Button
             size="lg"
             variant="primary"
-            onClick={() => navigate(token ? "/dashboard" : "/login?mode=register")}
+            onClick={() => navigate(token ? "/dashboard" : "/get-started")}
           >
             {token ? "Open Workspace" : "Start free"}
           </Button>
           <Button
             size="lg"
             variant="secondary"
-            onClick={() => navigate(token ? "/courses" : "/login")}
+            onClick={() => navigate("/courses")}
           >
             Explore courses
           </Button>
@@ -114,7 +113,7 @@ export function About() {
           Built on production open-source infrastructure &amp; enterprise AI providers
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-x-11 gap-y-4 font-mono text-sm font-semibold tracking-tight text-ink-secondary">
-          <span>Spring Boot 3</span>
+          <span>Spring Boot 4.2</span>
           <span>PostgreSQL 17</span>
           <span>Groq Llama 3.3</span>
           <span>Google Gemini</span>
@@ -131,7 +130,7 @@ export function About() {
         subtitle="One platform for questions, structured roadmaps, vector knowledge, and verified skill progress."
         items={PLATFORM_CAPABILITIES}
       />
-    </Layout>
+    </>
   );
 }
 

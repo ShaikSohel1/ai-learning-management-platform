@@ -4,24 +4,37 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AppShell from "./components/AppShell";
+import Layout from "./components/layout/Layout";
 import useAuth from "./hooks/useAuth";
 
-const Landing = lazy(() => import("./pages/Landing"));
+// Dedicated public multi-page routes (wrapped in shared Layout)
+const HomePage = lazy(() => import("./pages/HomePage"));
+const PlatformPage = lazy(() => import("./pages/PlatformPage"));
+const TutorPage = lazy(() => import("./pages/TutorPage"));
+const CoursesPage = lazy(() => import("./pages/CoursesPage"));
+const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
+const DocsPage = lazy(() => import("./pages/DocsPage"));
+const PricingPage = lazy(() => import("./pages/PricingPage"));
 const About = lazy(() => import("./pages/About"));
-const Login = lazy(() => import("./pages/Login"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
+
+// Auth routes (minimal full-screen AuthLayout)
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const GetStartedPage = lazy(() => import("./pages/GetStartedPage"));
 const ForgotPassword = lazy(() =>
   import("./pages/ForgotPassword").then((m) => ({ default: m.ForgotPassword || m.default }))
 );
 const ResetPassword = lazy(() =>
   import("./pages/ResetPassword").then((m) => ({ default: m.ResetPassword || m.default }))
 );
+
+// Authenticated workspace routes (wrapped in AppShell)
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Courses = lazy(() => import("./pages/Courses"));
 const AIAssistant = lazy(() => import("./pages/AIAssistant"));
 const MyLearning = lazy(() => import("./pages/MyLearning"));
 const KnowledgeBase = lazy(() => import("./pages/KnowledgeBase"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
-const NotFound = lazy(() => import("./pages/NotFound"));
 
 function PageLoader() {
   return (
@@ -48,13 +61,33 @@ function App() {
     <ErrorBoundary>
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/about" element={<About />} />
+          {/* Persistent multi-page public Layout (Navbar + Footer + reverse waterfall transition) */}
+          <Route element={<Layout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/platform" element={<PlatformPage />} />
+            <Route path="/tutor" element={<TutorPage />} />
+            <Route path="/courses" element={<CoursesPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/docs" element={<DocsPage />} />
+            <Route path="/pricing" element={<PricingPage />} />
+            <Route path="/about" element={<About />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+
+          {/* Clean full-screen auth & onboarding routes */}
           <Route
             path="/login"
             element={
               <PublicAuthRoute>
-                <Login />
+                <LoginPage />
+              </PublicAuthRoute>
+            }
+          />
+          <Route
+            path="/get-started"
+            element={
+              <PublicAuthRoute>
+                <GetStartedPage />
               </PublicAuthRoute>
             }
           />
@@ -70,7 +103,7 @@ function App() {
             }
           >
             <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/courses" element={<Courses />} />
+            <Route path="/workspace/courses" element={<Courses />} />
             <Route path="/ai" element={<AIAssistant />} />
             <Route path="/my-learning" element={<MyLearning />} />
             <Route path="/knowledge" element={<KnowledgeBase />} />
@@ -83,8 +116,6 @@ function App() {
               }
             />
           </Route>
-
-          <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
     </ErrorBoundary>

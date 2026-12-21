@@ -180,7 +180,7 @@ function Dashboard() {
         subtitle={`${user?.designation || "Enterprise Learner"} (${user?.department || "Engineering"}) · ${systemInfo.provider} (${systemService.formatModelName(systemInfo.model)})`}
         actions={
           <>
-            <Button variant="secondary" size="sm" icon={Compass} onClick={() => navigate("/courses")}>
+            <Button variant="secondary" size="sm" icon={Compass} onClick={() => navigate("/workspace/courses")}>
               Courses
             </Button>
             <Button variant="secondary" size="sm" icon={PlayCircle} onClick={() => navigate("/my-learning")}>
@@ -362,7 +362,7 @@ function Dashboard() {
                   title="No enrollments yet"
                   description="Browse the enterprise course catalog to enroll in your first module."
                   actionLabel="Browse Courses"
-                  onAction={() => navigate("/courses")}
+                  onAction={() => navigate("/workspace/courses")}
                 />
               ) : (
                 <div className="w-full overflow-x-auto">

@@ -24,7 +24,7 @@ export function CommandPalette({ isOpen, onClose }) {
     () => [
       { title: "Dashboard Overview", subtitle: "View metrics, streak, and charts", path: "/dashboard", icon: LayoutDashboard, category: "Navigation" },
       { title: "AI Learning Assistant", subtitle: "Ask multi-agent AI platform", path: "/ai", icon: Sparkles, category: "AI Tools" },
-      { title: "Course Catalog", subtitle: "Browse enterprise courses & labs", path: "/courses", icon: BookOpen, category: "Learning" },
+      { title: "Course Catalog", subtitle: "Browse enterprise courses & labs", path: "/workspace/courses", icon: BookOpen, category: "Learning" },
       { title: "My Learning Workspace", subtitle: "Track progress & certificates", path: "/my-learning", icon: GraduationCap, category: "Learning" },
       { title: "Knowledge Base (RAG)", subtitle: "Ingest & search vector store", path: "/knowledge", icon: Database, category: "AI Tools" },
       ...(isAdmin
