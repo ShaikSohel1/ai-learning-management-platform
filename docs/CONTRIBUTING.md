@@ -33,7 +33,7 @@ Please refer to the [Deployment Guide](../DEPLOYMENT.md) for full instructions o
 - **Validation**: Use Jakarta Bean Validation annotations (`@Valid`, `@NotBlank`, `@Size`, etc.) in request DTOs.
 - **Testing**: Write unit and integration tests using JUnit 5, Mockito, and Spring Boot MockMvc:
   ```bash
-  cd backend-java
+  cd backend-java-java
   ./mvnw clean test
   ```
 - **Formatting**: Follow standard Google Java Style guide conventions. Ensure all public APIs have concise Javadoc.

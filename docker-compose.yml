@@ -18,13 +18,13 @@ services:
 
   backend:
     build:
-      context: ./backend-java
+      context: ./backend-java-java
       dockerfile: Dockerfile
     container_name: ai_lms_backend
     ports:
-      - "8000:8000"
+      - "8080:8080"
     environment:
-      SERVER_PORT: 8000
+      SERVER_PORT: 8080
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ai_learning_db}
       DATABASE_USERNAME: ${POSTGRES_USER:-shaiksohel}

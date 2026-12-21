@@ -114,7 +114,7 @@ graph LR
 
 ### Local Maven Execution
 ```bash
-cd backend-java
+cd backend-java-java
 cp .env.example .env
 ./mvnw spring-boot:run
 ```
@@ -126,7 +126,7 @@ docker compose up --build
 
 ### Running Tests
 ```bash
-cd backend-java
+cd backend-java-java
 ./mvnw clean test
 ```
 All 28 unit and integration tests execute using an isolated H2 in-memory PostgreSQL-compatible database.
