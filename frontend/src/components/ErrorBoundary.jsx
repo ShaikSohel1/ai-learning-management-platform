@@ -15,6 +15,16 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error("Application ErrorBoundary caught an error:", error, errorInfo);
+    const msg = error?.message || "";
+    const isChunkError =
+      msg.includes("Failed to fetch dynamically imported module") ||
+      msg.includes("is not a valid JavaScript MIME type") ||
+      msg.includes("Importing a module script failed");
+
+    if (isChunkError && !sessionStorage.getItem("chunk-reload-attempted")) {
+      sessionStorage.setItem("chunk-reload-attempted", "true");
+      window.location.reload();
+    }
   }
 
   handleReload = () => {
