@@ -58,6 +58,7 @@ class AuthServiceTest {
                 .password("encoded_password")
                 .role("User")
                 .department("Engineering")
+                .emailVerified(true)
                 .build();
     }
 

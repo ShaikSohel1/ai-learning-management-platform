@@ -26,7 +26,7 @@ export function PageHeader({
       >
         <DotMatrixBackdrop
           variant="horizon"
-          className="inset-x-[-10%] -top-20 bottom-auto h-[260px] opacity-25 dark:opacity-55"
+          className="inset-0 h-full w-full"
         />
         <div
           aria-hidden="true"

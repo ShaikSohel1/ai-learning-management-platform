@@ -31,10 +31,28 @@ public class AuthController {
         return authService.registerUser(request);
     }
 
+    @GetMapping("/verify-email")
+    @Operation(summary = "Verify user email address using verification token")
+    public MessageResponse verifyEmail(@RequestParam("token") String token) {
+        return authService.verifyEmail(token);
+    }
+
+    @PostMapping("/resend-verification")
+    @Operation(summary = "Resend email verification link")
+    public MessageResponse resendVerification(@Valid @RequestBody ResendVerificationRequest request) {
+        return authService.resendVerificationEmail(request.getEmail());
+    }
+
     @PostMapping("/login")
     @Operation(summary = "Authenticate user and issue JWT bearer token")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.loginUser(request);
+    }
+
+    @PostMapping("/demo-login")
+    @Operation(summary = "Authenticate as the seeded demo learner for recruiter preview")
+    public AuthResponse demoLogin() {
+        return authService.demoLogin();
     }
 
     @GetMapping("/me")

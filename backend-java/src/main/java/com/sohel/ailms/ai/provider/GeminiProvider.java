@@ -21,10 +21,12 @@ public class GeminiProvider implements AiProvider {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiProvider.class);
 
+    private static final String DEFAULT_GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.8-flash";
+
     @Value("${ai.gemini.api-key:}")
     private String apiKey;
 
-    @Value("${ai.gemini.models:gemini-2.5-flash,gemini-2.0-flash,gemini-1.5-flash}")
+    @Value("${ai.gemini.models:" + DEFAULT_GEMINI_MODELS + "}")
     private String modelsConfig;
 
     @Value("${ai.gemini.base-url:https://generativelanguage.googleapis.com/v1beta}")
@@ -47,7 +49,8 @@ public class GeminiProvider implements AiProvider {
 
     @Override
     public List<String> getAvailableModels() {
-        return Arrays.stream(modelsConfig.split(","))
+        String source = (modelsConfig == null || modelsConfig.isBlank()) ? DEFAULT_GEMINI_MODELS : modelsConfig;
+        return Arrays.stream(source.split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .toList();
@@ -59,7 +62,7 @@ public class GeminiProvider implements AiProvider {
             return activeModel;
         }
         List<String> models = getAvailableModels();
-        return models.isEmpty() ? "gemini-2.5-flash" : models.get(0);
+        return models.isEmpty() ? "gemini-3.5-flash-lite" : models.get(0);
     }
 
     @Override
@@ -158,7 +161,9 @@ public class GeminiProvider implements AiProvider {
             }
             throw new RuntimeException("Empty candidates in Gemini response: " + httpResponse.body());
         } else {
-            throw new RuntimeException("Gemini HTTP " + httpResponse.statusCode() + ": " + httpResponse.body());
+            int statusCode = httpResponse.statusCode();
+            log.warn("Gemini API error: model='{}', status={}", model, statusCode);
+            throw new RuntimeException("Gemini HTTP " + statusCode + " for model '" + model + "': " + httpResponse.body());
         }
     }
 

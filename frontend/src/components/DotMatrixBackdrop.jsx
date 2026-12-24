@@ -3,7 +3,8 @@ import { useTheme } from "../context/ThemeContext";
 
 /**
  * Lightweight canvas-backed burnt-orange halftone dot-matrix component.
- * Renders crisp 60fps halftone particle fields without heavy DOM nodes.
+ * Renders crisp 60fps halftone particle fields without heavy DOM nodes,
+ * with a smooth cursor-reactive spotlight glow across all variants.
  *
  * Variants:
  * - "horizon": Wide radial dot-matrix glow behind hero / dashboard headers
@@ -36,13 +37,39 @@ export function DotMatrixBackdrop({
     const hasFinePointer =
       typeof window !== "undefined" &&
       window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const canInteract = interactive && resolvedVariant === "orb" && !prefersReducedMotion && hasFinePointer;
 
-    const target = { x: 0, y: 0, hovering: false };
-    const current = { x: 0, y: 0 };
+    const canTiltOrb =
+      interactive && resolvedVariant === "orb" && !prefersReducedMotion && hasFinePointer;
+    const canSpotlight =
+      resolvedVariant !== "orb" && !prefersReducedMotion && hasFinePointer;
+
+    const target = { x: 0, y: 0, px: 0, py: 0, spot: 0 };
+    const current = { x: 0, y: 0, px: 0, py: 0, spot: 0 };
     let rafId = null;
 
-    const render = (curX = 0, curY = 0, hoverMix = 0) => {
+    const applySpotlight = (x, y, baseAlpha, baseRadius, spotX, spotY, spotMix) => {
+      if (spotMix <= 0.01) {
+        return { alpha: baseAlpha, radius: baseRadius, boost: 0 };
+      }
+      const spotRadius = 180;
+      const d = Math.hypot(x - spotX, y - spotY);
+      if (d >= spotRadius) {
+        return { alpha: baseAlpha, radius: baseRadius, boost: 0 };
+      }
+      const falloff = 1 - d / spotRadius;
+      const boost = falloff * falloff * spotMix;
+      return {
+        alpha: Math.min(isLight ? 0.52 : 0.62, baseAlpha + boost * (isLight ? 0.28 : 0.34)),
+        radius: baseRadius * (1 + boost * 0.22),
+        boost,
+      };
+    };
+
+    const drawSpotlightWash = () => {
+      // Intentionally omitted: keep spotlight strictly on the dots without washing over text
+    };
+
+    const render = (curX = 0, curY = 0, hoverMix = 0, spotX = 0, spotY = 0, spotMix = 0) => {
       const parent = canvas.parentElement;
       if (!parent) return;
       const width = parent.clientWidth || 600;
@@ -55,38 +82,50 @@ export function DotMatrixBackdrop({
       ctx.clearRect(0, 0, width, height);
 
       if (resolvedVariant === "horizon") {
+        drawSpotlightWash(width, height, spotX, spotY, spotMix);
+
         const spacing = 7;
         const cx = width / 2;
         const cy = height * 0.92;
-        const rx = width * 0.56;
-        const ry = height * 0.86;
+        const rx = width * 0.67;
+        const ry = height * 1.03;
 
         for (let y = 4; y < height; y += spacing) {
           for (let x = 4; x < width; x += spacing) {
             const dx = (x - cx) / rx;
             const dy = (y - cy) / ry;
             const dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist > 1.05) continue;
+            if (dist > 1.15) continue;
 
             const arc = Math.max(0, 1 - dist);
             const band = Math.sin(dist * Math.PI * 1.15) * 0.32 + 0.68;
-            const alpha = isLight
-              ? Math.min(0.65, arc * arc * band * 0.75)
-              : Math.min(0.84, arc * arc * band * 0.95);
-            if (alpha < 0.04) continue;
+            const baseAlpha = isLight
+              ? Math.min(0.24, arc * arc * band * 0.34)
+              : Math.min(0.32, arc * arc * band * 0.42);
+            if (baseAlpha < 0.04) continue;
 
-            const r = 0.75 + arc * 1.3;
+            const baseR = 0.75 + arc * 1.3;
+            const { alpha, radius, boost } = applySpotlight(
+              x,
+              y,
+              baseAlpha,
+              baseR,
+              spotX,
+              spotY,
+              spotMix
+            );
+
             if (isLight) {
               ctx.fillStyle =
-                arc > 0.4
+                arc > 0.4 || boost > 0.15
                   ? `rgba(234, 88, 12, ${alpha.toFixed(3)})`
                   : `rgba(113, 113, 122, ${(alpha * 0.75).toFixed(3)})`;
             } else {
-              const green = Math.round(78 + arc * 54);
+              const green = Math.round(78 + Math.max(arc, boost) * 56);
               ctx.fillStyle = `rgba(249, ${green}, 22, ${alpha.toFixed(3)})`;
             }
             ctx.beginPath();
-            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -94,6 +133,8 @@ export function DotMatrixBackdrop({
       }
 
       if (resolvedVariant === "frame") {
+        drawSpotlightWash(width, height, spotX, spotY, spotMix);
+
         const spacing = 6;
         const padX = Math.max(20, width * 0.075);
         const padY = Math.max(20, height * 0.075);
@@ -110,22 +151,36 @@ export function DotMatrixBackdrop({
               Math.min(Math.max(px, py), 0) -
               cornerR;
 
-            // Band glowing along rounded border halo
             const haloDist = Math.abs(outDist);
-            const maxSpan = Math.max(padX, padY) * 1.1;
+            const maxSpan = Math.max(padX, padY) * 1.32;
             if (haloDist > maxSpan) continue;
 
             const norm = 1 - haloDist / maxSpan;
-            const alpha = norm * norm * (isLight ? 0.55 : 0.62);
-            if (alpha < 0.04) continue;
+            const baseAlpha = norm * norm * (isLight ? 0.24 : 0.32);
+            if (baseAlpha < 0.04) continue;
 
-            ctx.fillStyle = isLight
-              ? norm > 0.45
-                ? `rgba(234, 88, 12, ${alpha.toFixed(3)})`
-                : `rgba(113, 113, 122, ${(alpha * 0.7).toFixed(3)})`
-              : `rgba(234, 88, 12, ${alpha.toFixed(3)})`;
+            const baseR = 0.7 + norm * 0.9;
+            const { alpha, radius, boost } = applySpotlight(
+              x,
+              y,
+              baseAlpha,
+              baseR,
+              spotX,
+              spotY,
+              spotMix
+            );
+
+            if (isLight) {
+              ctx.fillStyle =
+                norm > 0.45 || boost > 0.08
+                  ? `rgba(249, 115, 22, ${alpha.toFixed(3)})`
+                  : `rgba(113, 113, 122, ${(alpha * 0.7).toFixed(3)})`;
+            } else {
+              const green = Math.round(96 + boost * 56);
+              ctx.fillStyle = `rgba(251, ${green}, 28, ${alpha.toFixed(3)})`;
+            }
             ctx.beginPath();
-            ctx.arc(x, y, 0.7 + norm * 0.9, 0, Math.PI * 2);
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -133,10 +188,12 @@ export function DotMatrixBackdrop({
       }
 
       if (resolvedVariant === "corner") {
+        drawSpotlightWash(width, height, spotX, spotY, spotMix);
+
         const spacing = 6;
         const corners = [
-          { cx: width * 0.88, cy: height * 0.14, r: Math.min(width, height) * 0.42 },
-          { cx: width * 0.12, cy: height * 0.88, r: Math.min(width, height) * 0.34 },
+          { cx: width * 0.88, cy: height * 0.14, r: Math.min(width, height) * 0.50 },
+          { cx: width * 0.12, cy: height * 0.88, r: Math.min(width, height) * 0.41 },
         ];
 
         for (let y = 4; y < height; y += spacing) {
@@ -150,14 +207,28 @@ export function DotMatrixBackdrop({
             }
             if (bestFalloff <= 0) continue;
 
-            const alpha = bestFalloff * bestFalloff * (isLight ? 0.55 : 0.65);
-            if (alpha < 0.04) continue;
+            const baseAlpha = bestFalloff * bestFalloff * (isLight ? 0.24 : 0.32);
+            if (baseAlpha < 0.04) continue;
 
-            ctx.fillStyle = isLight
-              ? `rgba(234, 88, 12, ${alpha.toFixed(3)})`
-              : `rgba(249, 115, 22, ${alpha.toFixed(3)})`;
+            const baseR = 0.7 + bestFalloff * 1.1;
+            const { alpha, radius, boost } = applySpotlight(
+              x,
+              y,
+              baseAlpha,
+              baseR,
+              spotX,
+              spotY,
+              spotMix
+            );
+
+            if (isLight) {
+              ctx.fillStyle = `rgba(234, 88, 12, ${alpha.toFixed(3)})`;
+            } else {
+              const green = Math.round(108 + boost * 42);
+              ctx.fillStyle = `rgba(249, ${green}, 22, ${alpha.toFixed(3)})`;
+            }
             ctx.beginPath();
-            ctx.arc(x, y, 0.7 + bestFalloff * 1.1, 0, Math.PI * 2);
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -168,7 +239,7 @@ export function DotMatrixBackdrop({
       const spacing = fillSquare ? 5.6 : 4.6;
       const cx = width / 2;
       const cy = height / 2;
-      const radius = Math.min(width, height) * 0.36;
+      const radius = Math.min(width, height) * 0.43;
       const cylRx = radius * 0.64;
       const cylHalfH = radius * 0.62;
       const capRy = radius * 0.21;
@@ -185,8 +256,7 @@ export function DotMatrixBackdrop({
       const my = cy + tiltY * (height * 0.42);
       const magnetR = radius * 0.95;
 
-      // Subtle radial amber glow shifting toward cursor direction
-      if (canInteract) {
+      if (canTiltOrb) {
         const glowCx = cx + tiltX * 34;
         const glowCy = cy + tiltY * 24;
         const glowR = fillSquare ? Math.max(width, height) * 0.62 : radius * 1.45;
@@ -210,7 +280,6 @@ export function DotMatrixBackdrop({
           const dist = Math.hypot(orbDx, orbDy);
           if (!fillSquare && dist > radius * 1.42) continue;
 
-          // Interpolated 3D axis offset along cylinder height for smooth tilt
           const t = Math.max(0, Math.min(1, (y - topY) / Math.max(1, botY - topY)));
           const axisX = cx + topShiftX * (1 - t) + botShiftX * t;
           const dxTop = x - (cx + topShiftX);
@@ -232,19 +301,16 @@ export function DotMatrixBackdrop({
             const rim = Math.max(0, 1 - topCapNorm);
             intensity = 0.58 + rim * 0.35 + tiltY * 0.08;
           } else if (inWall) {
-            // Dynamic cylindrical shading + horizontal disk grooves
             const nx = dxAxis / cylRx;
             const specular = Math.max(0, 1 - Math.abs(nx - specCenter) * 0.9);
             const tierGroove =
               0.72 + 0.28 * Math.cos(((y - topY) / Math.max(1, botY - topY)) * Math.PI * 1.65 * 3.1);
             intensity = Math.max(0.22, specular * 0.95 * tierGroove);
           } else if (fillSquare) {
-            // Full square orange dot-matrix field surrounding the 3D cylinder
             const radial = Math.max(0, 1 - dist / (Math.max(width, height) * 0.72));
             const ripple = 0.55 + 0.45 * Math.sin((dist / radius) * 11);
             intensity = 0.16 + radial * radial * ripple * 0.28;
           } else {
-            // Concentric orbital halftone ring field around sculpture
             const radial = Math.max(0, 1 - dist / (radius * 1.38));
             const ripple = 0.55 + 0.45 * Math.sin((dist / radius) * 14);
             intensity = radial * radial * ripple * 0.62;
@@ -256,7 +322,6 @@ export function DotMatrixBackdrop({
           let drawY = y;
           let dotR = 0.6 + intensity * 1.15;
 
-          // Subtle magnetic pull & highlight toward cursor
           if (hoverMix > 0.01) {
             const md = Math.hypot(x - mx, y - my);
             if (md < magnetR) {
@@ -283,21 +348,39 @@ export function DotMatrixBackdrop({
     };
 
     const tick = () => {
-      const ease = 0.11;
+      const ease = 0.14;
       current.x += (target.x - current.x) * ease;
       current.y += (target.y - current.y) * ease;
+      current.px += (target.px - current.px) * 0.22;
+      current.py += (target.py - current.py) * 0.22;
+      current.spot += (target.spot - current.spot) * ease;
+
       const hoverMix = Math.min(1, Math.hypot(current.x, current.y) * 1.2);
-      render(current.x, current.y, hoverMix);
+      render(current.x, current.y, hoverMix, current.px, current.py, current.spot);
 
       const settled =
         Math.abs(target.x - current.x) < 0.002 &&
-        Math.abs(target.y - current.y) < 0.002;
+        Math.abs(target.y - current.y) < 0.002 &&
+        Math.abs(target.spot - current.spot) < 0.004 &&
+        Math.abs(target.px - current.px) < 0.5 &&
+        Math.abs(target.py - current.py) < 0.5;
+
       if (!settled) {
         rafId = window.requestAnimationFrame(tick);
       } else {
         current.x = target.x;
         current.y = target.y;
-        render(current.x, current.y, Math.min(1, Math.hypot(current.x, current.y) * 1.2));
+        current.px = target.px;
+        current.py = target.py;
+        current.spot = target.spot;
+        render(
+          current.x,
+          current.y,
+          Math.min(1, Math.hypot(current.x, current.y) * 1.2),
+          current.px,
+          current.py,
+          current.spot
+        );
         rafId = null;
       }
     };
@@ -310,41 +393,65 @@ export function DotMatrixBackdrop({
 
     const handlePointerMove = (e) => {
       if (e.pointerType === "touch") return;
-      const host = canvas.parentElement?.parentElement || canvas.parentElement;
-      if (!host) return;
-      const rect = host.getBoundingClientRect();
+      const backdropEl = canvas.parentElement;
+      if (!backdropEl) return;
+      const rect = backdropEl.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      target.x = Math.max(-1, Math.min(1, nx));
-      target.y = Math.max(-1, Math.min(1, ny));
-      target.hovering = true;
-      scheduleTick();
+
+      const localX = e.clientX - rect.left;
+      const localY = e.clientY - rect.top;
+
+      if (canSpotlight) {
+        if (current.spot < 0.01) {
+          current.px = localX;
+          current.py = localY;
+        }
+        target.px = localX;
+        target.py = localY;
+        target.spot = 1;
+        scheduleTick();
+      }
+
+      if (canTiltOrb) {
+        const nx = (localX / rect.width) * 2 - 1;
+        const ny = (localY / rect.height) * 2 - 1;
+        target.x = Math.max(-1, Math.min(1, nx));
+        target.y = Math.max(-1, Math.min(1, ny));
+        scheduleTick();
+      }
     };
 
     const handlePointerLeave = () => {
       target.x = 0;
       target.y = 0;
-      target.hovering = false;
+      target.spot = 0;
       scheduleTick();
     };
 
-    render(0, 0, 0);
+    render(0, 0, 0, 0, 0, 0);
     const parent = canvas.parentElement;
     const pointerHost = parent?.parentElement || parent;
-    const handleResize = () => render(current.x, current.y, Math.min(1, Math.hypot(current.x, current.y) * 1.2));
+    const handleResize = () =>
+      render(
+        current.x,
+        current.y,
+        Math.min(1, Math.hypot(current.x, current.y) * 1.2),
+        current.px,
+        current.py,
+        current.spot
+      );
     const observer = new ResizeObserver(handleResize);
     if (parent) {
       observer.observe(parent);
     }
-    if (pointerHost && canInteract) {
+    if (pointerHost && (canTiltOrb || canSpotlight)) {
       pointerHost.addEventListener("pointermove", handlePointerMove, { passive: true });
       pointerHost.addEventListener("pointerleave", handlePointerLeave);
     }
 
     return () => {
       observer.disconnect();
-      if (pointerHost && canInteract) {
+      if (pointerHost && (canTiltOrb || canSpotlight)) {
         pointerHost.removeEventListener("pointermove", handlePointerMove);
         pointerHost.removeEventListener("pointerleave", handlePointerLeave);
       }
@@ -357,7 +464,7 @@ export function DotMatrixBackdrop({
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none select-none absolute inset-0 -z-10 overflow-hidden opacity-30 dark:opacity-100 transition-opacity duration-500 motion-reduce:transition-none ${className}`}
+      className={`pointer-events-none select-none absolute inset-0 -z-10 overflow-hidden opacity-25 dark:opacity-75 transition-opacity duration-500 motion-reduce:transition-none ${className}`}
     >
       <canvas ref={canvasRef} className="h-full w-full" />
     </div>

@@ -22,6 +22,8 @@ public class AssessmentAgent extends BaseAgent {
     public AgentStepResultDto execute(AgentContext context) {
         long start = System.currentTimeMillis();
         String goal = context.getCareerGoal() != null ? context.getCareerGoal() : "Software Engineer";
+        double gapPercentage = context.get("gap_percentage") instanceof Number n ? n.doubleValue() : 0.0;
+        long readinessPct = Math.max(0L, Math.min(100L, Math.round(100.0 - gapPercentage)));
 
         Map<String, Object> capstone = Map.of(
                 "project_title", String.format("Production-Grade %s Capstone Microservice", goal),
@@ -32,7 +34,8 @@ public class AssessmentAgent extends BaseAgent {
                         "Strict Jakarta bean request/response validation",
                         "Comprehensive unit and integration test suite with Mockito"
                 ),
-                "readiness_score", "88% Ready"
+                "readiness_score", String.format("%d%% Role Match", readinessPct),
+                "competency_gap_percentage", gapPercentage
         );
 
         context.set("assessment_project", capstone);
@@ -42,7 +45,10 @@ public class AssessmentAgent extends BaseAgent {
                 .agentName(getName())
                 .agentRole(getRole())
                 .status("COMPLETED")
-                .reasoning(String.format("Formulated practical capstone evaluation project for '%s' and estimated learner technical readiness at 88%%.", goal))
+                .reasoning(String.format(
+                        "Formulated practical capstone evaluation project for '%s'. Role-specific technical readiness is %d%% (derived from %.1f%% competency gap).",
+                        goal, readinessPct, gapPercentage
+                ))
                 .structuredData(capstone)
                 .toolCalls(List.of())
                 .confidenceScore(90.0)

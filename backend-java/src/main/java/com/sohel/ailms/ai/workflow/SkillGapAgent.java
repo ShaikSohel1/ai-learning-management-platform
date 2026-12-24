@@ -39,6 +39,7 @@ public class SkillGapAgent extends BaseAgent {
 
         context.set("missing_skills", missing);
         context.set("possessed_skills", possessed);
+        context.set("gap_percentage", gapPercentage);
 
         double elapsed = System.currentTimeMillis() - start;
 

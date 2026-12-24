@@ -99,25 +99,14 @@ function AIAssistant() {
     setLoadingChat(true);
 
     try {
-      const res = await agentService.sendAgentChat({ message: text.trim() });
-
-      const traceDetails =
-        Array.isArray(res?.steps) && res.steps.length > 0
-          ? res.steps
-              .map((s, idx) => `${idx + 1}. ${s.agent_name}: ${s.thought || s.output || "Completed"}`)
-              .join("\n")
-          : undefined;
+      const start = performance.now();
+      const res = await agentService.sendTutorChat({ message: text.trim() });
+      const elapsedSec = Math.max(1, Math.round((performance.now() - start) / 1000));
 
       const aiMsg = {
         sender: "ai",
-        text: res?.final_summary || "Workflow completed without a summary response.",
-        thoughtLabel: res?.total_execution_time_ms
-          ? `Analyzed in ${(res.total_execution_time_ms / 1000).toFixed(1)}s`
-          : "Reasoning complete",
-        traceDetails,
-        chips: res?.recommended_action?.course_title
-          ? [`Recommended · ${res.recommended_action.course_title}`]
-          : undefined,
+        text: res?.response || "I could not generate a response right now.",
+        thoughtLabel: `Answered in ${elapsedSec}s`,
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
       setChatMessages((prev) => [...prev, aiMsg]);
@@ -189,11 +178,7 @@ function AIAssistant() {
             Your Enterprise <PixelWord text="AI" accentIndices={[0, 1]} /> Workspace
           </>
         }
-        badge={
-          <Badge variant="verified">
-            {systemService.formatModelName(systemInfo.model)} Active
-          </Badge>
-        }
+        badge={<Badge variant="verified">Multi-Agent Active</Badge>}
         subtitle="Autonomous specialized agents collaborate to analyze skill gaps, generate career roadmaps, execute enrollments, and answer questions."
         actions={
           <>
@@ -355,7 +340,7 @@ function AIAssistant() {
               </div>
 
               <div className="mb-5 flex flex-wrap items-center gap-2.5 font-mono text-xs text-ink-muted tabular-nums">
-                <span>{systemService.formatModelName(systemInfo.model)}</span>
+                <span>Multi-Agent Engine</span>
                 <span className="text-ink-tertiary">•</span>
                 <span>{agentResponse.total_execution_time_ms} ms</span>
                 <span className="text-ink-tertiary">•</span>
@@ -410,7 +395,7 @@ function AIAssistant() {
             <DotMatrixBackdrop variant="frame" />
             <ChatPanel
               title="AI Tutor"
-              subtitle={systemService.formatModelName(systemInfo.model)}
+              subtitle="Online"
               messages={chatMessages}
               inputValue={inputChat}
               onInputChange={setInputChat}

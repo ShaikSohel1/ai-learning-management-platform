@@ -5,6 +5,7 @@ import com.sohel.ailms.entity.PasswordResetToken;
 import com.sohel.ailms.entity.User;
 import com.sohel.ailms.exception.BadRequestException;
 import com.sohel.ailms.exception.ConflictException;
+import com.sohel.ailms.exception.EmailNotVerifiedException;
 import com.sohel.ailms.exception.ResourceNotFoundException;
 import com.sohel.ailms.exception.UnauthorizedException;
 import com.sohel.ailms.repository.PasswordResetTokenRepository;
@@ -25,12 +26,17 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
+    public static final String DEMO_EMAIL = "demo@tracepath.app";
+    private static final Pattern PASSWORD_POLICY_PATTERN =
+            Pattern.compile("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^a-zA-Z0-9]).{8,}$");
 
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository resetTokenRepository;
@@ -42,25 +48,35 @@ public class AuthService {
 
     @Transactional
     public MessageResponse registerUser(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail().toLowerCase().trim())) {
+        String normalizedEmail = request.getEmail().toLowerCase().trim();
+        if (userRepository.existsByEmail(normalizedEmail)) {
             throw new ConflictException("Email already registered");
         }
 
+        validatePasswordPolicy(request.getPassword());
+
+        String verificationToken = UUID.randomUUID().toString();
+        Instant verificationExpiry = Instant.now().plus(24, ChronoUnit.HOURS);
+
         User newUser = User.builder()
                 .name(request.getName().trim())
-                .email(request.getEmail().toLowerCase().trim())
+                .email(normalizedEmail)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role("User")
                 .department(request.getDepartment())
                 .designation(request.getDesignation())
+                .emailVerified(false)
+                .verificationToken(verificationToken)
+                .verificationTokenExpiry(verificationExpiry)
                 .build();
 
         User saved = userRepository.save(newUser);
-        log.info("User registered successfully: id={}, email={}", saved.getId(), saved.getEmail());
+        emailService.sendVerificationEmail(saved.getEmail(), saved.getName(), verificationToken);
+        log.info("User registered successfully (pending email verification): id={}, email={}", saved.getId(), saved.getEmail());
 
         return MessageResponse.builder()
                 .success(true)
-                .message("User registered successfully")
+                .message("Account created. Please check your email to verify your account.")
                 .id(saved.getId())
                 .email(saved.getEmail())
                 .build();
@@ -75,6 +91,10 @@ public class AuthService {
             throw new UnauthorizedException("Invalid email or password");
         }
 
+        if (!user.isEmailVerified()) {
+            throw new EmailNotVerifiedException("Please verify your email before logging in.", user.getEmail());
+        }
+
         String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole());
         log.info("User logged in successfully: id={}, email={}", user.getId(), user.getEmail());
 
@@ -82,6 +102,104 @@ public class AuthService {
                 .accessToken(token)
                 .tokenType("bearer")
                 .build();
+    }
+
+    @Transactional
+    public AuthResponse demoLogin() {
+        User demoUser = userRepository.findByEmail(DEMO_EMAIL)
+                .orElseGet(() -> userRepository.save(User.builder()
+                        .name("Demo Learner")
+                        .email(DEMO_EMAIL)
+                        .password(passwordEncoder.encode(UUID.randomUUID().toString()))
+                        .role("User")
+                        .department("Engineering")
+                        .designation("Recruiter Preview")
+                        .emailVerified(true)
+                        .build()));
+
+        if (!demoUser.isEmailVerified()) {
+            demoUser.setEmailVerified(true);
+            demoUser = userRepository.save(demoUser);
+        }
+
+        String token = jwtService.generateToken(demoUser.getId(), demoUser.getEmail(), demoUser.getRole());
+        log.info("Demo workspace login issued: id={}, email={}", demoUser.getId(), demoUser.getEmail());
+
+        return AuthResponse.builder()
+                .accessToken(token)
+                .tokenType("bearer")
+                .build();
+    }
+
+    @Transactional
+    public MessageResponse verifyEmail(String token) {
+        if (token == null || token.isBlank()) {
+            throw new BadRequestException("Invalid verification link.");
+        }
+
+        User user = userRepository.findByVerificationToken(token.trim())
+                .orElseThrow(() -> new BadRequestException("Invalid verification link."));
+
+        if (user.getVerificationTokenExpiry() == null || user.getVerificationTokenExpiry().isBefore(Instant.now())) {
+            throw new BadRequestException("This verification link has expired. Please request a new one.");
+        }
+
+        user.setEmailVerified(true);
+        user.setVerificationToken(null);
+        user.setVerificationTokenExpiry(null);
+        userRepository.save(user);
+
+        log.info("Email verified successfully for userId={}, email={}", user.getId(), user.getEmail());
+
+        return MessageResponse.builder()
+                .success(true)
+                .message("Email verified successfully. You can now log in.")
+                .email(user.getEmail())
+                .build();
+    }
+
+    @Transactional
+    public MessageResponse resendVerificationEmail(String email) {
+        String normalizedEmail = email == null ? "" : email.toLowerCase().trim();
+        var optionalUser = userRepository.findByEmail(normalizedEmail);
+
+        if (optionalUser.isEmpty()) {
+            return MessageResponse.builder()
+                    .success(true)
+                    .message("If an account exists for that email, a verification link has been sent.")
+                    .build();
+        }
+
+        User user = optionalUser.get();
+        if (user.isEmailVerified()) {
+            return MessageResponse.builder()
+                    .success(true)
+                    .message("Your email is already verified. You can log in.")
+                    .email(user.getEmail())
+                    .build();
+        }
+
+        String freshToken = UUID.randomUUID().toString();
+        user.setVerificationToken(freshToken);
+        user.setVerificationTokenExpiry(Instant.now().plus(24, ChronoUnit.HOURS));
+        userRepository.save(user);
+
+        emailService.sendVerificationEmail(user.getEmail(), user.getName(), freshToken);
+        log.info("Resent verification email for userId={}, email={}", user.getId(), user.getEmail());
+
+        return MessageResponse.builder()
+                .success(true)
+                .message("Verification email sent. Please check your inbox.")
+                .email(user.getEmail())
+                .build();
+    }
+
+    private void validatePasswordPolicy(String password) {
+        if (password == null || !PASSWORD_POLICY_PATTERN.matcher(password).matches()) {
+            throw new BadRequestException(
+                    "Password must be at least 8 characters and include uppercase, lowercase, number, and special character."
+            );
+        }
     }
 
     @Transactional(readOnly = true)
@@ -108,6 +226,10 @@ public class AuthService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User account not found"));
+
+        if (DEMO_EMAIL.equalsIgnoreCase(user.getEmail())) {
+            throw new BadRequestException("Password changes are disabled for the demo account.");
+        }
 
         if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword())) {
             throw new UnauthorizedException("Current password is incorrect");
@@ -141,6 +263,9 @@ public class AuthService {
         }
 
         User user = optionalUser.get();
+        if (DEMO_EMAIL.equalsIgnoreCase(user.getEmail())) {
+            return genericSuccess;
+        }
         Instant now = Instant.now();
 
         // Rate limit: check if a reset was requested in last 60 seconds

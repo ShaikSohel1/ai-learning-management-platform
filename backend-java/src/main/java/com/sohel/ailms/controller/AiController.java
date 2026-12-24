@@ -30,8 +30,8 @@ public class AiController {
             @Valid @RequestBody LearningPathRequest payload,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        requireUser(userDetails);
-        return aiService.generateLearningPath(payload.getCareerGoal(), payload.getCurrentSkills());
+        Integer userId = requireUser(userDetails).getId();
+        return aiService.generateLearningPath(userId, payload.getCareerGoal(), payload.getCurrentSkills());
     }
 
     @PostMapping("/chat")
@@ -71,7 +71,7 @@ public class AiController {
                 .provider((String) health.get("current_provider"))
                 .model((String) health.get("current_model"))
                 .healthy("Operational".equalsIgnoreCase((String) health.get("failover_status")))
-                .fallbackModels(List.of("gemini-2.5-flash", "meta-llama/llama-3.3-70b-instruct:free"))
+                .fallbackModels(List.of("gemini-3.5-flash-lite", "gemini-3.8-flash"))
                 .build();
     }
 
@@ -84,7 +84,7 @@ public class AiController {
                 .provider((String) health.get("current_provider"))
                 .currentModel(currentModel)
                 .fallbackEnabled(true)
-                .availableModels(List.of(currentModel, "gemini-2.5-flash", "meta-llama/llama-3.3-70b-instruct:free"))
+                .availableModels(List.of(currentModel, "gemini-3.5-flash-lite", "gemini-3.8-flash"))
                 .engineHealth((String) health.get("failover_status"))
                 .build();
     }

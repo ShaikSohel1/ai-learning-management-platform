@@ -20,10 +20,18 @@ import ToastNotification from "../components/common/ToastNotification";
 import ChatPanel from "../components/common/ChatPanel";
 import { PixelWord } from "../components/common/PixelText";
 import { extractApiError } from "../services/api";
+import useAuth from "../hooks/useAuth";
+import {
+  DEMO_CERTIFICATES,
+  DEMO_ENROLLMENTS,
+  isDemoUser,
+} from "../data/demoWorkspaceData";
 import enrollmentService from "../services/enrollmentService";
 import agentService from "../services/agentService";
 
 function MyLearning() {
+  const { user } = useAuth();
+  const isDemoSession = isDemoUser(user);
   const [enrollments, setEnrollments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCert, setSelectedCert] = useState(null);
@@ -53,10 +61,15 @@ function MyLearning() {
     try {
       setLoading(true);
       const data = await enrollmentService.getMyEnrollments();
-      setEnrollments(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? data : [];
+      setEnrollments(list.length === 0 && isDemoSession ? DEMO_ENROLLMENTS : list);
     } catch (err) {
-      console.error("Failed to load enrollments:", err);
-      setToast({ type: "error", message: extractApiError(err, "Failed to load your enrollments.") });
+      if (isDemoSession) {
+        setEnrollments(DEMO_ENROLLMENTS);
+      } else {
+        console.error("Failed to load enrollments:", err);
+        setToast({ type: "error", message: extractApiError(err, "Failed to load your enrollments.") });
+      }
     } finally {
       setLoading(false);
     }
@@ -64,10 +77,33 @@ function MyLearning() {
 
   useEffect(() => {
     loadEnrollments();
-  }, []);
+  }, [isDemoSession]);
 
   const handleUpdateProgress = async (id, currentProgress) => {
     const nextProgress = Math.min(100, currentProgress + 25);
+    if (id < 0 && isDemoSession) {
+      setEnrollments((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                progress_percentage: nextProgress,
+                status: nextProgress >= 100 ? "COMPLETED" : "IN_PROGRESS",
+                certificate_generated: nextProgress >= 100,
+              }
+            : item
+        )
+      );
+      setToast({
+        type: "success",
+        message:
+          nextProgress >= 100
+            ? "Demo preview: Course completed!"
+            : `Demo preview: Progress updated to ${nextProgress}%.`,
+      });
+      return;
+    }
+
     try {
       if (nextProgress >= 100) {
         await enrollmentService.completeCourse(id);
@@ -83,6 +119,19 @@ function MyLearning() {
   };
 
   const handleViewCertificate = async (enrollmentId) => {
+    if (enrollmentId < 0 && isDemoSession) {
+      const sample = DEMO_CERTIFICATES[String(enrollmentId)] || {
+        certificate_id: `TP-DEMO-2026-${Math.abs(enrollmentId)}`,
+        user_name: user?.name || "Demo Learner",
+        course_title:
+          enrollments.find((e) => e.id === enrollmentId)?.course?.title ||
+          "Tracepath Course",
+        issued_at: new Date().toISOString(),
+      };
+      setSelectedCert(sample);
+      return;
+    }
+
     try {
       const certData = await enrollmentService.getCertificate(enrollmentId);
       setSelectedCert(certData);

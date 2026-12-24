@@ -158,7 +158,7 @@ export function CoursesPage() {
       <PageHeader
         variant="hero"
         eyebrow="Course Catalog"
-        title="Structured curricula built for mastery."
+        title="Structured courses built for mastery."
         description="Browse role-ready tracks across backend engineering, AI systems, frontend architecture, and distributed infrastructure. Filter by topic or difficulty and inspect every syllabus module."
         actions={
           <>
@@ -210,7 +210,7 @@ export function CoursesPage() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search courses or modules..."
+                placeholder="Search courses..."
                 aria-label="Search courses or modules"
                 className="h-9 w-full rounded-lg border border-hairline bg-canvas pr-3 pl-8.5 text-xs text-ink placeholder:text-ink-muted focus:border-hairline-hover focus:outline-none focus:ring-1 focus:ring-ink/20"
               />

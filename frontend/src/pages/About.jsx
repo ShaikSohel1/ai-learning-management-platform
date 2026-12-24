@@ -23,7 +23,7 @@ export const PLATFORM_CAPABILITIES = [
   {
     title: "Curated Course Catalog",
     description:
-      "Browse engineering curricula, filter by category and difficulty, manage course modules as instructors or admins, and enroll in one click.",
+      "Browse engineering courses, filter by category and difficulty, manage course modules as instructors or admins, and enroll in one click.",
     to: "/courses",
     linkLabel: "Course Catalog",
   },
@@ -71,7 +71,7 @@ export function About() {
           We build <PixelWord text="learning" accentIndices={[1, 2]} /> you can trust.
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-[1.06rem]">
-          Tracepath turns complex engineering curricula, company manuals, and career goals into structured study plans, cited RAG answers, and measurable mastery—for learners, instructors, and technical teams.
+          Tracepath turns complex engineering courses, company manuals, and career goals into structured study plans, cited RAG answers, and measurable mastery—for learners, instructors, and technical teams.
         </p>
 
         <div className="mx-auto mt-12 grid max-w-3xl grid-cols-2 gap-y-6 text-left sm:grid-cols-4">

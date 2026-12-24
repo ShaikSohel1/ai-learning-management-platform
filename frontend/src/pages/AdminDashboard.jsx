@@ -105,11 +105,11 @@ function AdminDashboard() {
               description={`${stats?.knowledge_chunks || 0} vector chunks`}
             />
             <StatCard
-              title={systemInfo.provider}
+              title="AI Engine"
               value={aiStatus}
               icon={Cpu}
               color={aiStatus === "HEALTHY" ? "purple" : "amber"}
-              description={`Model: ${systemService.formatModelName(systemInfo.model)}`}
+              description={systemInfo.status || "Operational"}
             />
             <StatCard
               title="Agent Orchestrator"

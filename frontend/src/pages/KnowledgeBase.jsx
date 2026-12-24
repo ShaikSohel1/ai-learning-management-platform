@@ -341,7 +341,7 @@ function KnowledgeBase() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs text-ink-muted tabular-nums">
-                    <span>{systemService.formatModelName(systemInfo.model)}</span>
+                    <span>RAG Engine</span>
                     <span className="text-ink-tertiary">•</span>
                     <span>{ragResult.response_time_ms || 385} ms</span>
                     <span className="text-ink-tertiary">•</span>
@@ -432,7 +432,7 @@ function KnowledgeBase() {
                         </div>
 
                         <div className="mt-3 grid grid-cols-1 gap-2.5 border-t border-hairline pt-3 sm:grid-cols-2 tabular-nums">
-                          <div>Embedding Model: <strong className="text-ink">gemini-embedding-001</strong></div>
+                          <div>Embedding Engine: <strong className="text-ink">3072-dim Vector Index</strong></div>
                           <div>Vector Store: <strong className="text-ink">Cosine Vector Store</strong></div>
                           <div>Pipeline Latency: <strong className="text-ink">{ragResult?.response_time_ms || "—"} ms</strong></div>
                           <div>Retrieved Citations: <strong className="text-ink">{ragResult?.citations?.length || 0}</strong></div>
@@ -518,7 +518,7 @@ function KnowledgeBase() {
                       <div className="mt-3.5 grid grid-cols-1 gap-2 rounded-lg border border-hairline bg-elevated p-3 text-xs text-ink-secondary sm:grid-cols-2">
                         <div>Document ID: <code className="font-mono text-ink">{docId}</code></div>
                         <div>Upload Date: <strong className="text-ink">{doc.upload_date || "2026-07-30"}</strong></div>
-                        <div>Embedding Model: <strong className="text-ink">gemini-embedding-001 (3072-dim)</strong></div>
+                        <div>Embedding Engine: <strong className="text-ink">3072-dim Semantic Vectors</strong></div>
                         <div>Vector Status: <strong className="text-emerald">Active in Cosine Vector Index</strong></div>
                       </div>
                     )}
@@ -546,8 +546,8 @@ function KnowledgeBase() {
                 <span className="font-mono font-semibold text-ink tabular-nums">{totalChunks}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-ink-muted">Embedding Model:</span>
-                <span className="font-mono font-semibold text-ink">gemini-embedding-001</span>
+                <span className="text-ink-muted">Embedding Engine:</span>
+                <span className="font-mono font-semibold text-ink">3072-dim Vector Index</span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-ink-muted">Vector Database:</span>
@@ -563,12 +563,12 @@ function KnowledgeBase() {
             </div>
             <div className="flex flex-col gap-2.5 text-xs">
               <div className="flex justify-between gap-2">
-                <span className="text-ink-muted">Current Model:</span>
-                <span className="font-mono font-semibold text-accent-label">{systemService.formatModelName(systemInfo.model)}</span>
+                <span className="text-ink-muted">Orchestration:</span>
+                <span className="font-mono font-semibold text-accent-label">Multi-Agent AI</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-ink-muted">Fallback Enabled:</span>
-                <span className="font-mono font-semibold text-emerald">Yes (7 Fallbacks)</span>
+                <span className="text-ink-muted">Failover Mode:</span>
+                <span className="font-mono font-semibold text-emerald">Automatic</span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-ink-muted">Engine Health:</span>
@@ -656,7 +656,7 @@ function KnowledgeBase() {
                     {fileToUpload ? fileToUpload.name : "Drag & drop PDF, TXT, MD, or DOCX files here"}
                   </p>
                   <span className="mt-1.5 text-xs text-ink-secondary">
-                    Auto-chunked with Gemini gemini-embedding-001 (3072-dim) • Vector Index
+                    Auto-chunked • 3072-dim Semantic Vector Index
                   </span>
 
                   <input
@@ -673,7 +673,7 @@ function KnowledgeBase() {
                     {[
                       "Parsing document structure & text extraction",
                       "Generating 512-character semantic text chunks",
-                      "Computing 3072-dim embeddings via gemini-embedding-001",
+                      "Computing 3072-dim semantic vector embeddings",
                       "Saving vectors and metadata to Cosine Vector Store",
                     ].map((label, sIdx) => {
                       const stepNum = sIdx + 1;

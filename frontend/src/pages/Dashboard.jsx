@@ -43,6 +43,12 @@ import DotMatrixBackdrop from "../components/DotMatrixBackdrop";
 import { PixelWord } from "../components/common/PixelText";
 import useAuth from "../hooks/useAuth";
 import { extractApiError } from "../services/api";
+import {
+  DEMO_COMPLETION_RATE,
+  DEMO_ENROLLMENTS,
+  DEMO_MASTERY_SERIES,
+  isDemoUser,
+} from "../data/demoWorkspaceData";
 import enrollmentService from "../services/enrollmentService";
 import agentService from "../services/agentService";
 import systemService from "../services/systemService";
@@ -76,19 +82,26 @@ function Dashboard() {
     systemService.getSystemInfo().then(setSystemInfo).catch(() => {});
   }, []);
 
+  const isDemoSession = isDemoUser(user);
+
   useEffect(() => {
     async function fetchDashboardStats() {
       try {
         const data = await enrollmentService.getMyEnrollments();
-        setEnrollments(Array.isArray(data) ? data : []);
+        const list = Array.isArray(data) ? data : [];
+        setEnrollments(list.length === 0 && isDemoSession ? DEMO_ENROLLMENTS : list);
       } catch (err) {
-        console.error("Error loading dashboard enrollments:", err);
+        if (isDemoSession) {
+          setEnrollments(DEMO_ENROLLMENTS);
+        } else {
+          console.error("Error loading dashboard enrollments:", err);
+        }
       } finally {
         setLoading(false);
       }
     }
     fetchDashboardStats();
-  }, []);
+  }, [isDemoSession]);
 
   const handleTutorSend = async (text) => {
     const userMsg = { sender: "user", text };
@@ -136,20 +149,25 @@ function Dashboard() {
         )
       : 0;
   const completionRate =
-    totalEnrolled > 0 ? Math.round((completed / totalEnrolled) * 100) : 0;
+    isDemoSession && enrollments === DEMO_ENROLLMENTS
+      ? DEMO_COMPLETION_RATE
+      : totalEnrolled > 0
+        ? Math.round((completed / totalEnrolled) * 100)
+        : 0;
 
   const activeEnrollments = enrollments.filter((e) => e.status !== "COMPLETED");
 
-  const progressChartData = useMemo(
-    () =>
-      enrollments.length > 0
-        ? enrollments.slice(0, 7).map((e, idx) => ({
-            name: (e.course?.title || `Course ${idx + 1}`).slice(0, 12),
-            progress: Math.max(0, Math.min(100, e.progress_percentage || 0)),
-          }))
-        : [{ name: "No data", progress: 0 }],
-    [enrollments]
-  );
+  const progressChartData = useMemo(() => {
+    if (isDemoSession && enrollments === DEMO_ENROLLMENTS) {
+      return DEMO_MASTERY_SERIES[range] || DEMO_MASTERY_SERIES["30d"];
+    }
+    return enrollments.length > 0
+      ? enrollments.slice(0, 7).map((e, idx) => ({
+          name: (e.course?.title || `Course ${idx + 1}`).slice(0, 12),
+          progress: Math.max(0, Math.min(100, e.progress_percentage || 0)),
+        }))
+      : [{ name: "No data", progress: 0 }];
+  }, [enrollments, isDemoSession, range]);
 
   const categoryBreakdownData = useMemo(() => {
     const map = {};
@@ -177,7 +195,7 @@ function Dashboard() {
             Session Verified
           </Badge>
         }
-        subtitle={`${user?.designation || "Enterprise Learner"} (${user?.department || "Engineering"}) · ${systemInfo.provider} (${systemService.formatModelName(systemInfo.model)})`}
+        subtitle={`${user?.designation || "Enterprise Learner"} (${user?.department || "Engineering"})`}
         actions={
           <>
             <Button variant="secondary" size="sm" icon={Compass} onClick={() => navigate("/workspace/courses")}>
@@ -412,7 +430,7 @@ function Dashboard() {
           {/* Right Rail: AI Tutor ChatPanel */}
           <ChatPanel
             title="AI Tutor"
-            subtitle={systemService.formatModelName(systemInfo.model)}
+            subtitle="Online"
             messages={tutorMessages}
             inputValue={tutorInput}
             onInputChange={setTutorInput}

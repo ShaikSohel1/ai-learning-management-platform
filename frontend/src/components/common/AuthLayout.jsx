@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import Logo from "../Logo";
 import DotMatrixBackdrop from "../DotMatrixBackdrop";
+import PageTransition from "../layout/PageTransition";
 import ThemeToggle from "./ThemeToggle";
 
 /**
@@ -21,7 +22,7 @@ export function AuthLayout({
         <ThemeToggle compact />
       </div>
 
-      <div className="relative z-10 w-full max-w-[380px]">
+      <PageTransition className="relative z-10 w-full max-w-[380px]">
         <div className="relative mb-6 flex flex-col items-center text-center">
           <div className="pointer-events-none relative isolate mb-5 flex h-24 w-48 items-center justify-center">
             <DotMatrixBackdrop variant="orb" />
@@ -49,7 +50,7 @@ export function AuthLayout({
             {footer}
           </div>
         )}
-      </div>
+      </PageTransition>
     </div>
   );
 }

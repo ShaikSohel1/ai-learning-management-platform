@@ -1,11 +1,13 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CornerDownLeft, Sparkles } from "lucide-react";
+import { CornerDownLeft, Mail, Sparkles } from "lucide-react";
 
 import useAuth from "../hooks/useAuth";
+import { resendVerification } from "../services/authService";
 import { extractApiError } from "../services/api";
 import AuthLayout from "../components/common/AuthLayout";
 import Button from "../components/common/Button";
+import DemoWorkspaceButton from "../components/common/DemoWorkspaceButton";
 import Input from "../components/common/Input";
 import PasswordInput from "../components/common/PasswordInput";
 
@@ -13,23 +15,62 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [unverifiedEmail, setUnverifiedEmail] = useState("");
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendNotice, setResendNotice] = useState("");
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
 
   const { login } = useAuth();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    setError("");
+    setUnverifiedEmail("");
+    setResendNotice("");
+  }, []);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setUnverifiedEmail("");
+    setResendNotice("");
     setLoading(true);
 
     try {
       await login(email, password);
       navigate("/dashboard");
     } catch (err) {
-      setError(extractApiError(err, "Authentication failed."));
+      const status = err?.response?.status;
+      const data = err?.response?.data;
+      const msg = extractApiError(err, "Authentication failed.");
+      const isUnverified =
+        (status === 403 && data?.code === "EMAIL_NOT_VERIFIED") ||
+        msg.toLowerCase().includes("verify your email");
+
+      if (isUnverified) {
+        setUnverifiedEmail(data?.email || email.trim());
+      }
+      setError(msg);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    const targetEmail = unverifiedEmail || email.trim();
+    if (!targetEmail) return;
+    setResendLoading(true);
+    setResendNotice("");
+    try {
+      const res = await resendVerification(targetEmail);
+      setResendNotice(
+        res?.message || "Verification email sent. Please check your inbox."
+      );
+    } catch (err) {
+      setError(extractApiError(err, "Could not resend verification email."));
+    } finally {
+      setResendLoading(false);
     }
   };
 
@@ -78,7 +119,28 @@ export function LoginPage() {
           role="alert"
           className="mb-4 rounded-lg border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-xs text-danger"
         >
-          {error}
+          <p>{error}</p>
+          {unverifiedEmail && (
+            <div className="mt-2.5 flex flex-col gap-2 border-t border-danger/20 pt-2.5">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                icon={Mail}
+                loading={resendLoading}
+                onClick={handleResendVerification}
+                className="w-full"
+              >
+                Resend verification email
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {resendNotice && (
+        <div className="mb-4 rounded-lg border border-emerald/25 bg-emerald/10 px-3.5 py-2.5 text-xs text-emerald">
+          {resendNotice}
         </div>
       )}
 
@@ -100,6 +162,9 @@ export function LoginPage() {
               className="text-xs font-medium tracking-wide text-ink-secondary"
             >
               Password
+              <span className="ml-0.5 text-red-500" aria-hidden="true">
+                *
+              </span>
             </label>
             <Link
               to="/forgot-password"
@@ -119,8 +184,14 @@ export function LoginPage() {
           />
         </div>
 
-        <div className="mt-3 flex justify-center">
-          <Button type="submit" variant="primary" loading={loading} className="w-full px-6">
+        <div className="mt-3 flex flex-col gap-2.5">
+          <Button
+            type="submit"
+            variant="primary"
+            loading={loading}
+            disabled={demoLoading}
+            className="w-full px-6"
+          >
             <span>Continue</span>
             {!loading && (
               <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-white/15 text-white dark:bg-zinc-200 dark:text-zinc-900">
@@ -128,6 +199,14 @@ export function LoginPage() {
               </span>
             )}
           </Button>
+
+          <DemoWorkspaceButton
+            showHint
+            disabled={loading}
+            onError={setError}
+            onLoadingChange={setDemoLoading}
+            className="w-full px-6"
+          />
         </div>
       </form>
     </AuthLayout>

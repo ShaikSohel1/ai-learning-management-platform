@@ -80,7 +80,10 @@ api.interceptors.response.use(
     const requestUrl = error?.config?.url || "";
     const isAuthAttempt =
       requestUrl.includes("/auth/login") ||
+      requestUrl.includes("/auth/demo-login") ||
       requestUrl.includes("/auth/register") ||
+      requestUrl.includes("/auth/verify-email") ||
+      requestUrl.includes("/auth/resend-verification") ||
       requestUrl.includes("/auth/reset-password");
 
     if (status === 401 && !isAuthAttempt && getStoredToken()) {

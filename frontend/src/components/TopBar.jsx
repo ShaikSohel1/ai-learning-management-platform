@@ -116,7 +116,7 @@ export function TopBar({ collapsed, onOpenMobileMenu }) {
           </div>
 
           <div
-            title={`Active Provider: ${systemInfo.provider} | Model: ${systemService.formatModelName(systemInfo.model)}`}
+            title={isHealthy ? "AI Engine Operational" : "AI Engine Degraded"}
             className={`hidden items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-[11px] lg:inline-flex ${
               isHealthy
                 ? "border-emerald/25 bg-emerald/10 text-emerald"
@@ -124,9 +124,7 @@ export function TopBar({ collapsed, onOpenMobileMenu }) {
             }`}
           >
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald shadow-[0_0_0_3px_rgba(16,185,129,0.16)]" />
-            <span>
-              {systemInfo.provider} · {systemService.formatModelName(systemInfo.model)}
-            </span>
+            <span>{isHealthy ? "AI Ready" : "AI Degraded"}</span>
           </div>
         </div>
 

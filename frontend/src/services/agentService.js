@@ -15,6 +15,16 @@ export const agentService = {
   },
 
   /**
+   * Sends a direct technical question to the AI Tutor endpoint (POST /ai/chat).
+   * @param {Object} data - { message: string, career_goal?: string, current_skills?: Array }
+   * @returns {Promise<Object>} AIChatResponse
+   */
+  async sendTutorChat(data) {
+    const response = await api.post("/ai/chat", data);
+    return response.data;
+  },
+
+  /**
    * Triggers specific workflow pipeline execution.
    * @param {Object} data - { pipeline_type: string, career_goal: string, current_skills?: Array }
    * @returns {Promise<Object>} AgentChatResponse

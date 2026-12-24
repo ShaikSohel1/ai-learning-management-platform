@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
+import PageTransition from "./layout/PageTransition";
 
 /**
  * Single unified AppShell for all authenticated workspace routes.
@@ -25,7 +26,7 @@ export function AppShell({ children }) {
         }`}
       >
         <div className="mx-auto w-full max-w-[1400px]">
-          {children || <Outlet />}
+          <PageTransition>{children || <Outlet />}</PageTransition>
         </div>
       </main>
     </div>

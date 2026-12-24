@@ -32,6 +32,7 @@ import {
 } from "recharts";
 
 import Button from "../components/common/Button";
+import DemoWorkspaceButton from "../components/common/DemoWorkspaceButton";
 import Badge from "../components/common/Badge";
 import DotMatrixBackdrop from "../components/DotMatrixBackdrop";
 import ChatPanel from "../components/common/ChatPanel";
@@ -200,7 +201,7 @@ const ROLE_SHOWCASE = {
     id: "instructor",
     label: "Instructors",
     badge: "Curriculum & RAG",
-    headline: "Author structured curricula backed by grounded AI.",
+    headline: "Author structured courses backed by grounded AI.",
     summary:
       "Create and organize course modules, upload reference manuals to the Knowledge Base, and ensure learners get accurate answers anchored to your material.",
     ctaLabel: "View Platform",
@@ -314,6 +315,7 @@ export function HomePage() {
             >
               {token ? "Open Dashboard" : "Get Started"}
             </Button>
+            {!token && <DemoWorkspaceButton size="lg" />}
             <Button
               size="lg"
               variant="secondary"
@@ -325,10 +327,10 @@ export function HomePage() {
         </div>
 
         {/* Hero Product Preview Frame */}
-        <div className="relative isolate mx-auto mt-14 w-full max-w-[1140px]">
+        <div className="relative isolate mx-auto mt-14 w-full max-w-[1140px] overflow-hidden rounded-2xl">
           <DotMatrixBackdrop
-            variant="horizon"
-            className="inset-x-[-10%] -top-24 bottom-auto h-[340px]"
+            variant="frame"
+            className="inset-0 h-full w-full"
           />
 
           <div className="relative z-10 grid grid-cols-1 overflow-hidden rounded-2xl border border-hairline bg-surface shadow-[0_20px_50px_rgba(0,0,0,0.06)] dark:shadow-[0_28px_80px_rgba(0,0,0,0.8)] xl:grid-cols-[minmax(0,1fr)_360px]">

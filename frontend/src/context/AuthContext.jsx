@@ -1,6 +1,7 @@
 import { createContext, useCallback, useEffect, useRef, useState } from "react";
 import {
   loginUser,
+  demoLoginUser,
   registerUser,
   getCurrentUser,
 } from "../services/authService";
@@ -71,6 +72,16 @@ export function AuthProvider({ children }) {
     return response;
   };
 
+  // One-click demo login for recruiter preview
+  const demoLogin = async () => {
+    const response = await demoLoginUser();
+    setStoredToken(response.access_token);
+    skipNextEffectFetchRef.current = true;
+    setToken(response.access_token);
+    await fetchUser();
+    return response;
+  };
+
   // Register
   const register = async (userData) => {
     return await registerUser(userData);
@@ -83,6 +94,7 @@ export function AuthProvider({ children }) {
         user,
         loading,
         login,
+        demoLogin,
         register,
         logout,
         fetchUser,

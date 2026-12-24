@@ -18,7 +18,7 @@ public class LlmManager {
     @Value("${ai.primary-provider:groq}")
     private String primaryProviderName;
 
-    @Value("${ai.fallback-providers:gemini,openrouter}")
+    @Value("${ai.fallback-providers:gemini}")
     private String fallbackProvidersConfig;
 
     private volatile String lastSuccessfulProvider = "Groq";
@@ -55,6 +55,11 @@ public class LlmManager {
 
             if (provider == null) {
                 log.warn("Provider '{}' not found in registry. Skipping.", pName);
+                continue;
+            }
+
+            if (!provider.isHealthy()) {
+                log.debug("Provider '{}' is not configured/healthy; skipping gracefully.", provider.getProviderName());
                 continue;
             }
 
@@ -131,14 +136,16 @@ public class LlmManager {
         health.put("failover_status", overall);
         health.put("available_groq_models", groq != null ? groq.getAvailableModels() : List.of());
         health.put("available_gemini_models", gemini != null ? gemini.getAvailableModels() : List.of());
-        health.put("available_openrouter_models", openrouter != null ? openrouter.getAvailableModels() : List.of());
+        health.put("available_openrouter_models", openrouterHealth ? openrouter.getAvailableModels() : List.of());
         health.put("last_successful_provider", lastSuccessfulProvider);
         health.put("last_successful_model", lastSuccessfulModel);
 
         Map<String, String> providerHealth = new HashMap<>();
         providerHealth.put("Groq", groqHealth ? "Healthy" : "Degraded");
         providerHealth.put("Gemini", geminiHealth ? "Healthy" : "Degraded");
-        providerHealth.put("OpenRouter", openrouterHealth ? "Healthy" : "Degraded");
+        if (openrouterHealth) {
+            providerHealth.put("OpenRouter", "Healthy");
+        }
         health.put("provider_health", providerHealth);
 
         return health;

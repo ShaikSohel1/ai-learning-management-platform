@@ -21,10 +21,12 @@ public class GroqProvider implements AiProvider {
 
     private static final Logger log = LoggerFactory.getLogger(GroqProvider.class);
 
+    private static final String DEFAULT_GROQ_MODELS = "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b,llama-3.3-70b-versatile";
+
     @Value("${ai.groq.api-key:}")
     private String apiKey;
 
-    @Value("${ai.groq.models:llama-3.3-70b-versatile,deepseek-r1-distill-llama-70b,qwen/qwen3-32b,openai/gpt-oss-120b,llama-3.1-8b-instant}")
+    @Value("${ai.groq.models:" + DEFAULT_GROQ_MODELS + "}")
     private String modelsConfig;
 
     @Value("${ai.groq.base-url:https://api.groq.com/openai/v1}")
@@ -47,9 +49,20 @@ public class GroqProvider implements AiProvider {
 
     @Override
     public List<String> getAvailableModels() {
-        return Arrays.stream(modelsConfig.split(","))
+        String source = (modelsConfig == null || modelsConfig.isBlank()) ? DEFAULT_GROQ_MODELS : modelsConfig;
+        return Arrays.stream(source.split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
+                .toList();
+    }
+
+    private List<String> getApiKeys() {
+        if (apiKey == null || apiKey.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(apiKey.split(","))
+                .map(String::trim)
+                .filter(k -> !k.isEmpty() && !k.contains("_your_") && !k.startsWith("your_"))
                 .toList();
     }
 
@@ -59,12 +72,12 @@ public class GroqProvider implements AiProvider {
             return activeModel;
         }
         List<String> models = getAvailableModels();
-        return models.isEmpty() ? "llama-3.3-70b-versatile" : models.get(0);
+        return models.isEmpty() ? "openai/gpt-oss-120b" : models.get(0);
     }
 
     @Override
     public boolean isAvailable() {
-        return apiKey != null && !apiKey.isBlank() && !apiKey.contains("_your_") && !apiKey.startsWith("your_");
+        return !getApiKeys().isEmpty();
     }
 
     @Override
@@ -78,39 +91,42 @@ public class GroqProvider implements AiProvider {
                 ? List.of(request.getTargetModel())
                 : getAvailableModels();
 
-        if (!isAvailable()) {
+        List<String> keys = getApiKeys();
+        if (keys.isEmpty()) {
             throw new ProviderUnavailableException("Groq API key is not configured");
         }
 
         Exception lastException = null;
 
-        for (String model : candidateModels) {
-            long start = System.currentTimeMillis();
-            try {
-                String text = callGroqApi(model, request);
-                double latency = System.currentTimeMillis() - start;
-                this.activeModel = model;
+        for (String key : keys) {
+            for (String model : candidateModels) {
+                long start = System.currentTimeMillis();
+                try {
+                    String text = callGroqApi(model, request, key);
+                    double latency = System.currentTimeMillis() - start;
+                    this.activeModel = model;
 
-                log.info("Groq Provider SUCCESS: model={}, latency={}ms", model, latency);
+                    log.info("Groq Provider SUCCESS: model={}, latency={}ms", model, latency);
 
-                return AiResponse.builder()
-                        .content(text)
-                        .providerName(getProviderName())
-                        .modelName(model)
-                        .latencyMs(latency)
-                        .build();
+                    return AiResponse.builder()
+                            .content(text)
+                            .providerName(getProviderName())
+                            .modelName(model)
+                            .latencyMs(latency)
+                            .build();
 
-            } catch (Exception ex) {
-                lastException = ex;
-                double latency = System.currentTimeMillis() - start;
-                log.warn("Groq model '{}' failed after {}ms: {}", model, latency, ex.getMessage());
+                } catch (Exception ex) {
+                    lastException = ex;
+                    double latency = System.currentTimeMillis() - start;
+                    log.warn("Groq model '{}' failed after {}ms: {}", model, latency, ex.getMessage());
+                }
             }
         }
 
         throw new RuntimeException("All Groq models failed. Last error: " + (lastException != null ? lastException.getMessage() : "Unknown"));
     }
 
-    private String callGroqApi(String model, AiRequest request) throws Exception {
+    private String callGroqApi(String model, AiRequest request, String activeKey) throws Exception {
         List<Map<String, String>> messages = new ArrayList<>();
         if (request.getSystemInstruction() != null && !request.getSystemInstruction().isBlank()) {
             messages.add(Map.of("role", "system", "content", request.getSystemInstruction()));
@@ -130,7 +146,7 @@ public class GroqProvider implements AiProvider {
 
         HttpRequest httpRequest = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + "/chat/completions"))
-                .header("Authorization", "Bearer " + apiKey)
+                .header("Authorization", "Bearer " + activeKey)
                 .header("Content-Type", "application/json")
                 .timeout(Duration.ofSeconds((long) timeoutSeconds))
                 .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))

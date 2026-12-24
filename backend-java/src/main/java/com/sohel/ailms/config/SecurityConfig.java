@@ -55,9 +55,13 @@ public class SecurityConfig {
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                // Allow CORS preflight requests
+                .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
+
                 // Public Health, Info & Swagger Endpoints (Swagger disabled in prod via application-prod.yml)
                 .requestMatchers(
                     "/",
+                    "/error",
                     "/health/**",
                     "/status",
                     "/system/**",
@@ -75,12 +79,18 @@ public class SecurityConfig {
                 // Public Auth Endpoints (Root & /api paths)
                 .requestMatchers(
                     "/auth/login",
+                    "/auth/demo-login",
                     "/auth/register",
+                    "/auth/verify-email",
+                    "/auth/resend-verification",
                     "/auth/forgot-password",
                     "/auth/validate-reset-token",
                     "/auth/reset-password",
                     "/api/auth/login",
+                    "/api/auth/demo-login",
                     "/api/auth/register",
+                    "/api/auth/verify-email",
+                    "/api/auth/resend-verification",
                     "/api/auth/forgot-password",
                     "/api/auth/validate-reset-token",
                     "/api/auth/reset-password"

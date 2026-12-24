@@ -24,6 +24,11 @@ import ToastNotification from "../components/common/ToastNotification";
 import { PixelWord } from "../components/common/PixelText";
 import useAuth from "../hooks/useAuth";
 import { extractApiError } from "../services/api";
+import {
+  DEMO_COURSES,
+  DEMO_ENROLLMENTS,
+  isDemoUser,
+} from "../data/demoWorkspaceData";
 import courseService from "../services/courseService";
 import enrollmentService from "../services/enrollmentService";
 
@@ -92,8 +97,12 @@ function Courses() {
       const normalizedCourses = Array.isArray(coursesData)
         ? coursesData
         : coursesData?.courses || [];
-      setCourses(normalizedCourses);
-      setUserEnrollments(Array.isArray(enrollmentsData) ? enrollmentsData : []);
+      const normalizedEnrollments = Array.isArray(enrollmentsData) ? enrollmentsData : [];
+      const demo = isDemoUser(user);
+      setCourses(normalizedCourses.length === 0 && demo ? DEMO_COURSES : normalizedCourses);
+      setUserEnrollments(
+        normalizedEnrollments.length === 0 && demo ? DEMO_ENROLLMENTS : normalizedEnrollments
+      );
     } catch (err) {
       console.error("Error loading courses:", err);
       setLoadError(extractApiError(err, "Failed to load courses."));
@@ -184,7 +193,7 @@ function Courses() {
           </>
         }
         badge={<Badge variant="outline" className="tabular-nums">{courses.length} Courses</Badge>}
-        subtitle="Explore curated engineering curricula, interactive modules, and technical labs."
+        subtitle="Explore curated engineering courses, interactive modules, and technical labs."
         actions={
           canManageCourses && (
             <Button icon={Plus} variant="primary" size="sm" onClick={handleOpenAddModal}>

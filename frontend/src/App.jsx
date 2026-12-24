@@ -21,6 +21,7 @@ const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 // Auth routes (minimal full-screen AuthLayout)
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const GetStartedPage = lazy(() => import("./pages/GetStartedPage"));
+const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
 const ForgotPassword = lazy(() =>
   import("./pages/ForgotPassword").then((m) => ({ default: m.ForgotPassword || m.default }))
 );
@@ -91,6 +92,23 @@ function App() {
               </PublicAuthRoute>
             }
           />
+          <Route
+            path="/signup"
+            element={
+              <PublicAuthRoute>
+                <GetStartedPage />
+              </PublicAuthRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PublicAuthRoute>
+                <GetStartedPage />
+              </PublicAuthRoute>
+            }
+          />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
 

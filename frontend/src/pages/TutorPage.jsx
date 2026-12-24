@@ -150,7 +150,7 @@ export function TutorPage() {
               onInputChange={setInput}
               onSend={handleSend}
               suggestions={["Build a 7-day revision plan", "Flag my weak SQL topics"]}
-              contextChips={["Groq · Primary", "RAG Knowledge"]}
+              contextChips={["AI Tutor · Online", "RAG Knowledge"]}
               placeholder="Try a study prompt..."
               className="relative z-10 min-h-[480px]"
             />
