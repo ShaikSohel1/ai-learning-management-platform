@@ -1,21 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 
-const Y_OFFSET_CLASSES = {
-  0: "translate-y-0",
-  4: "translate-y-1",
-  8: "translate-y-2",
-  12: "translate-y-3",
-  16: "translate-y-4",
-};
-
 /**
- * Scroll-triggered editorial fade-in wrapper powered by IntersectionObserver.
- * Reveals once (once: true) with a silky 675ms ease-out settle and capped delay (<= 180ms).
+ * Safari-optimized scroll-triggered fade-in wrapper powered by IntersectionObserver.
+ * Animates strictly GPU-composited transform (translate3d) and opacity once,
+ * promotes layer only during active animation, and respects prefers-reduced-motion.
  */
 export function FadeIn({
   children,
   delay = 0,
-  yOffset = 8,
+  yOffset = 16,
   className = "",
 }) {
   const ref = useRef(null);
@@ -27,11 +20,10 @@ export function FadeIn({
   const [settled, setSettled] = useState(reducedMotion);
 
   const clampedDelay = Math.max(0, Math.min(Number(delay) || 0, 180));
-  const hiddenTranslateClass =
-    Y_OFFSET_CLASSES[yOffset] || "translate-y-2";
+  const clampedOffset = Math.max(0, Math.min(Number(yOffset) || 16, 20));
 
   useEffect(() => {
-    if (visible) return undefined;
+    if (visible || reducedMotion) return undefined;
 
     const node = ref.current;
     if (!node || typeof IntersectionObserver === "undefined") {
@@ -45,20 +37,21 @@ export function FadeIn({
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
+            observer.unobserve(entry.target);
+            observer.disconnect();
             window.requestAnimationFrame(() => {
               setVisible(true);
               settleTimer = window.setTimeout(() => {
                 setSettled(true);
-              }, 700 + clampedDelay);
+              }, 550 + clampedDelay);
             });
-            observer.disconnect();
             break;
           }
         }
       },
       {
-        threshold: 0.08,
-        rootMargin: "0px 0px -32px 0px",
+        threshold: 0.1,
+        rootMargin: "0px 0px -40px 0px",
       }
     );
 
@@ -69,24 +62,26 @@ export function FadeIn({
         window.clearTimeout(settleTimer);
       }
     };
-  }, [visible, clampedDelay]);
+  }, [visible, reducedMotion, clampedDelay]);
+
+  const style = reducedMotion
+    ? undefined
+    : {
+        transform: visible
+          ? "translate3d(0, 0, 0)"
+          : `translate3d(0, ${clampedOffset}px, 0)`,
+        backfaceVisibility: "hidden",
+        WebkitBackfaceVisibility: "hidden",
+        willChange: settled ? "auto" : "transform, opacity",
+        transitionDelay: visible && clampedDelay > 0 ? `${clampedDelay}ms` : "0ms",
+      };
 
   return (
     <div
       ref={ref}
-      style={
-        !visible && clampedDelay > 0
-          ? undefined
-          : clampedDelay > 0
-            ? { transitionDelay: `${clampedDelay}ms` }
-            : undefined
-      }
-      className={`min-w-0 transition-[opacity,transform] duration-[675ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
-        !settled ? "will-change-[opacity,transform]" : ""
-      } ${
-        visible
-          ? "opacity-100 translate-y-0"
-          : `opacity-0 ${hiddenTranslateClass}`
+      style={style}
+      className={`min-w-0 transition-[transform,opacity] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+        visible || reducedMotion ? "opacity-100" : "opacity-0"
       } ${className}`}
     >
       {children}

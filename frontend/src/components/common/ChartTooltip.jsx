@@ -22,7 +22,7 @@ export const ChartTooltip = React.memo(function ChartTooltip({
   }
 
   return (
-    <div className="pointer-events-none min-w-[132px] rounded-xl border border-zinc-200 bg-white/95 px-3 py-2 text-xs text-zinc-900 shadow-md backdrop-blur-sm transition-all duration-150 ease-out will-change-transform dark:border-white/15 dark:bg-[#121317]/95 dark:text-zinc-100 dark:shadow-lg">
+    <div className="pointer-events-none min-w-[132px] rounded-xl border border-zinc-200 bg-white/98 px-3 py-2 text-xs text-zinc-900 shadow-md transition-[transform,opacity] duration-150 ease-out will-change-transform dark:border-white/15 dark:bg-[#121317]/98 dark:text-zinc-100 dark:shadow-lg">
       {label !== undefined && label !== null && label !== "" && (
         <div className="mb-1.5 border-b border-zinc-200/80 pb-1 font-mono text-[11px] font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400">
           {label}
