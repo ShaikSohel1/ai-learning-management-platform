@@ -10,12 +10,15 @@ import Input from "../components/common/Input";
 import PasswordInput from "../components/common/PasswordInput";
 import ToastNotification from "../components/common/ToastNotification";
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function GetStartedPage() {
   const [name, setName] = useState("");
   const [department, setDepartment] = useState("");
   const [designation, setDesignation] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
@@ -23,14 +26,73 @@ export function GetStartedPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
 
+  const clearFieldError = (field) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const validateFields = () => {
+    const errors = {};
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName) {
+      errors.name = "Full name is required";
+    } else if (trimmedName.length < 2) {
+      errors.name = "Full name must be at least 2 characters";
+    } else if (trimmedName.length > 100) {
+      errors.name = "Full name must not exceed 100 characters";
+    }
+
+    if (department.trim().length > 100) {
+      errors.department = "Department must not exceed 100 characters";
+    }
+
+    if (designation.trim().length > 100) {
+      errors.designation = "Designation must not exceed 100 characters";
+    }
+
+    if (!trimmedEmail) {
+      errors.email = "Work email is required";
+    } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      errors.email = "Enter a valid email address";
+    }
+
+    if (!password) {
+      errors.password = "Password is required";
+    } else if (password.length < 8) {
+      errors.password = "Password must be at least 8 characters";
+    }
+
+    return errors;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setSuccessMsg("");
+
+    const errors = validateFields();
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+
+    setFieldErrors({});
     setLoading(true);
 
     try {
-      await register({ name, email, password, department, designation });
+      await register({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        department: department.trim(),
+        designation: designation.trim(),
+      });
       setSuccessMsg("Account created! Redirecting you to sign in...");
       setTimeout(() => {
         navigate("/login");
@@ -98,14 +160,25 @@ export function GetStartedPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+      <p className="mb-3 text-[11.5px] text-ink-muted">
+        <span className="text-red-500" aria-hidden="true">
+          *
+        </span>{" "}
+        Required fields
+      </p>
+
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
         <Input
           id="register-name"
           label="Full Name"
           type="text"
           placeholder="Jane Doe"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            clearFieldError("name");
+          }}
+          error={fieldErrors.name}
           required
         />
 
@@ -116,8 +189,12 @@ export function GetStartedPage() {
             type="text"
             placeholder="Engineering"
             value={department}
-            onChange={(e) => setDepartment(e.target.value)}
-            required
+            onChange={(e) => {
+              setDepartment(e.target.value);
+              clearFieldError("department");
+            }}
+            error={fieldErrors.department}
+            optional
           />
           <Input
             id="register-designation"
@@ -125,8 +202,12 @@ export function GetStartedPage() {
             type="text"
             placeholder="Backend Engineer"
             value={designation}
-            onChange={(e) => setDesignation(e.target.value)}
-            required
+            onChange={(e) => {
+              setDesignation(e.target.value);
+              clearFieldError("designation");
+            }}
+            error={fieldErrors.designation}
+            optional
           />
         </div>
 
@@ -136,7 +217,11 @@ export function GetStartedPage() {
           type="email"
           placeholder="jane@company.com"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            clearFieldError("email");
+          }}
+          error={fieldErrors.email}
           required
         />
 
@@ -146,7 +231,11 @@ export function GetStartedPage() {
           label="Password"
           placeholder="Create a strong password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            clearFieldError("password");
+          }}
+          error={fieldErrors.password}
           required
         />
 
